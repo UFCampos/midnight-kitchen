@@ -12,35 +12,36 @@ Status legend: **guess** = no evidence yet, **rules** = directly from RULES.md.
 |---|---|---|
 | maxTurns, catchPoints, cheesePoints, hidingTaxEvery | 400, 3, 3, 15 | rules |
 | botTimeMs, gameTimeMs, initTimeMs | 50, 5000, 500 | rules |
-| debugMaxChars, debugMaxTiles | 200, 200 | guess |
+| debugMaxChars, debugMaxTiles | 200, 400 | measured (replay headers) |
+| width, height, catVisionRange, mouseVisionRange, catStaminaMax | per house (= map size, catViewRange, mouseViewRange, staminaMax) | measured (replay headers) |
 
-## Hidden house parameters (`sim/params.js`)
-All ranges are guesses. Per-kind overrides in `KIND_RANGES`; layout knobs in `LAYOUT_RANGES`.
+## Hidden house parameters (`sim/params.mjs`)
+Calibrated 2026-11-25 against 4 real meow.tel turn logs (`replays/`, `docs/REPLAY_ANALYSIS.md`): stamina, sprint cost, regen, cheese count, view ranges, `kitchen` kind. The other ranges are still guesses. Per-kind overrides in `KIND_RANGES`; layout knobs in `LAYOUT_RANGES`.
 
 | Param | Range | How the engine uses it |
 |---|---|---|
-| catViewRange | 5-8 (cottage 4-7, mansion 6-10) | forward reach of the vision cone |
+| catViewRange | 5-8 (cottage 5-8, kitchen 5-7, mansion 6-10); real 7 cottage, 6 kitchen | forward reach of the vision cone |
 | catNearRange | 1.5-2.5 | Euclidean radius seen all around the cat |
-| mouseViewRange | 3-5.5 | Euclidean radius seen all around the mouse |
+| mouseViewRange | 3-5 (integer); real 4 in both houses | Euclidean radius seen all around the mouse |
 | tableSpotChance | 0.1-0.35 (pantry 0.1-0.25) | per-turn chance to spot a visible mouse on a table |
 | scentDecay | 0.04-0.12 | strength lost per turn, linear |
 | smellRange | 2-4 | Euclidean radius of reported scent |
 | bellRange | 6-11 | max Euclidean distance the bell is heard |
 | bellNoise | 0.5-1.5 | uniform noise added to the bell distance |
 | sprintBellBonus | 3-6 | extra bell range the turn after a sprint |
-| staminaMax | 6-12 | starting and max stamina |
-| sprintCost | 2-4 | stamina per sprint |
-| staminaRegen | 0.25-1 | stamina per turn without a sprint |
+| staminaMax | 20-32; real 23, 30 | starting and max stamina |
+| sprintCost | round(staminaMax / 5); real 5 (max 23), 6 (max 30) | stamina per sprint |
+| staminaRegen | 1; real exactly 1 | stamina per turn without a sprint |
 | heavyChance | 0.2-0.5 | per-turn chance a carrying mouse can't move |
 | tunnelTurnsPerTile | 0.15-0.4 (ranch 0.1-0.3) | trip = ceil(Euclidean hole distance x this), min 1 |
-| cheeseCount | 1-3 (cottage 1-2, mansion 2-3, ranch 2-4, pantry 3-5) | constant cheeses in play |
+| cheeseCount | 5-6 for every kind; real 5 (cottage), 6 (kitchen) | constant cheeses in play |
 | cheeseRespawnDelay | 3-10 | turns from delivery/loss to the new cheese |
 
 ## Houses (`sim/mapgen.js`)
 - Layout is recursive division (rooms + 1-tile doorways) plus random extra doorways for loops. Real
   houses may look different (open plans, pillars, irregular rooms). **guess**
-- Sizes: cottage 15-21 x 11-15, pantry 19-31 x 13-21, ranch 25-37 x 15-23, mansion 29-41 x 21-31. **guess**
-- Holes: cottage 3-5, mansion 3-5, pantry 4-7, ranch 8-14; at least 2. Holes never touch each other
+- Sizes: cottage 15-21 x 11-15 (real 19x13), kitchen 23-27 x 15-19 (real 25x17), pantry 19-31 x 13-21, ranch 25-37 x 15-23, mansion 29-41 x 21-31. **guess**
+- Holes: cottage 3-5 (real 4), kitchen 4 (real 4), mansion 3-5, pantry 4-7, ranch 8-14; at least 2. Holes never touch each other
   and are spread out. **guess**
 - Tables: 2-7% of floor, pantry 15-25%, in clusters of 1-4; never on a hole entrance. **guess**
 - Border is wall (or hole). Every floor tile is reachable; every hole has exactly one floor/table

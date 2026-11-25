@@ -27,7 +27,7 @@ const DEFAULT_RULES = Object.freeze({
   gameTimeMs: 5000,
   initTimeMs: 500,
   debugMaxChars: 200,
-  debugMaxTiles: 200,
+  debugMaxTiles: 400,
 });
 
 const MOVES = ['N', 'S', 'E', 'W', 'STAY'];
@@ -255,7 +255,15 @@ class Leg {
 
   /** What `createBot(setup)` receives. Every call returns a fresh copy the bot may mutate. */
   setupFor(role) {
-    return { role, map: JSON.parse(JSON.stringify(this.map)), rules: { ...this.rules } };
+    // The real site also exposes these per-house numbers in rules (seen in replay headers).
+    const houseRules = {
+      width: this.map.width,
+      height: this.map.height,
+      catVisionRange: this.params.catViewRange,
+      mouseVisionRange: this.params.mouseViewRange,
+      catStaminaMax: this.params.staminaMax,
+    };
+    return { role, map: JSON.parse(JSON.stringify(this.map)), rules: { ...this.rules, ...houseRules } };
   }
 
   /** Synchronous bots: calls createBot right here and times it. */
