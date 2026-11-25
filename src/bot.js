@@ -141,6 +141,10 @@ const HOLE = 3;
 
 // "Unreachable" in distance maps. Fits in an Int16Array and is far above any real path.
 const FAR = 30000;
+// Game time budget (rules.gameTimeMs, 5 s): running out means standing still for the rest of
+// the game. Real game: our mouse ran out on a mansion against a cat it heard from far away
+// every turn. Past this share of the budget the mouse switches to a cheap mode (see buildMouseView).
+const CHEAP_MODE_SHARE = 0.7;
 
 // Used only if the site ever omits a rule; the real values come from setup.rules.
 const FALLBACK_RULES = {
@@ -1108,7 +1112,7 @@ function createMouseBrain(ctx) {
     const action = inHole !== null
       ? mouseInHole(ctx, est, mem, obs, view, inHole)
       : mouseOutside(ctx, est, obs, view);
-    action.debug = `${action.debug} | cat ${describeCat(g, cat)} ${describeMouseEstimates(est)}`;
+    action.debug = `${ctx.clock.cheap ? '[cheap mode] ' : ''}${action.debug} | cat ${describeCat(g, cat)} ${describeMouseEstimates(est)}`;
     if (cat.quality !== 'unknown') {
       for (const t of cat.tiles.slice(0, 15)) (action.debugTiles = action.debugTiles || []).push([tileX(g, t), tileY(g, t), 0.2]);
     }
@@ -1191,6 +1195,13 @@ function slackPenalty(slack) {
   return 0;
 }
 
+/** Turns a cat needs to reach each tile, from a step-distance map and the sprints it has left. */
+function catTimesFrom(g, steps, sprints) {
+  const times = new Float64Array(g.size);
+  for (let t = 0; t < g.size; t++) times[t] = turnsToCover(steps[t], sprints);
+  return times;
+}
+
 /** Up to `k` tiles spread evenly through `tiles` (which come sorted by index, i.e. row by row). */
 function spreadSample(tiles, k) {
   if (tiles.length <= k) return tiles.slice();
@@ -1205,31 +1216,36 @@ function buildMouseView(ctx, est, here, carrying, cat, riskTolerance) {
   const slow = slowFactor(est, carrying);
   const mouseDist = distanceFrom(g, 'mouse', here);
 
-  // One distance map per hypothesis (cached: the map never changes). A seen cat is one hypothesis.
-  const hypSteps = cat.quality === 'unknown'
-    ? []
-    : spreadSample(cat.tiles, CAT_HYPOTHESES).map((t) => distanceFrom(g, 'cat', t));
-  const catTimeAt = (k, t) => turnsToCover(hypSteps[k][t], cat.sprints);
+  // Per hypothesis, the turns the cat needs to reach every tile. A seen cat is one hypothesis.
+  // Computed once per turn into plain arrays: this is the hot loop of the whole bot.
+  // Cheap mode (game time running out): a single worst-case hypothesis, one BFS from the whole set.
+  let hypTimes = [];
+  if (cat.quality !== 'unknown') {
+    hypTimes = ctx.clock.cheap
+      ? [catTimesFrom(g, bfs(g, g.catAdj, cat.tiles), cat.sprints)]
+      : spreadSample(cat.tiles, CAT_HYPOTHESES).map((t) => catTimesFrom(g, distanceFrom(g, 'cat', t), cat.sprints));
+  }
 
   // Worst case over the hypotheses: the earliest the cat could be on each tile.
   let catTime = null;
-  if (hypSteps.length > 0) {
-    catTime = new Float64Array(g.size).fill(FAR);
-    for (let k = 0; k < hypSteps.length; k++) {
-      for (let t = 0; t < g.size; t++) catTime[t] = Math.min(catTime[t], catTimeAt(k, t));
+  if (hypTimes.length > 0) {
+    catTime = Float64Array.from(hypTimes[0]);
+    for (let k = 1; k < hypTimes.length; k++) {
+      const times = hypTimes[k];
+      for (let t = 0; t < g.size; t++) if (times[t] < catTime[t]) catTime[t] = times[t];
     }
   }
 
   // Slack: turns the cat needs to reach a tile minus turns we need. Holes are always safe.
   // `turns` defaults to our walking time from here.
-  const slackFor = (k, t, turns) => (g.kind[t] === HOLE ? Infinity : catTimeAt(k, t) - turns);
+  const slackFor = (k, t, turns) => (g.kind[t] === HOLE ? Infinity : hypTimes[k][t] - turns);
   const slackAt = (t) => (catTime === null || g.kind[t] === HOLE ? Infinity : catTime[t] - mouseDist[t] * slow);
   /** Average slack penalty over the hypotheses for being on tile t after `turns` turns. */
   const expectedPenalty = (t, turns) => {
-    if (hypSteps.length === 0) return 0;
+    if (hypTimes.length === 0 || g.kind[t] === HOLE) return 0;
     let sum = 0;
-    for (let k = 0; k < hypSteps.length; k++) sum += slackPenalty(slackFor(k, t, turns));
-    return sum / hypSteps.length;
+    for (let k = 0; k < hypTimes.length; k++) sum += slackPenalty(hypTimes[k][t] - turns);
+    return sum / hypTimes.length;
   };
   const penaltyAt = (t) => expectedPenalty(t, mouseDist[t] * slow)
     + (cat.quality === 'seen' && g.kind[t] !== HOLE && inCatCone(g, cat.seen, t) ? CONE_PENALTY : 0);
@@ -1238,7 +1254,7 @@ function buildMouseView(ctx, est, here, carrying, cat, riskTolerance) {
   const routes = cheapestPaths(g, g.mouseAdj, here, stepCost);
   return {
     here, carrying, slow, mouseDist, catTime, cat, slackAt, routes, riskTolerance,
-    hypCount: hypSteps.length, slackFor, expectedPenalty,
+    hypCount: hypTimes.length, slackFor, expectedPenalty,
   };
 }
 
@@ -1465,6 +1481,11 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
 
 const VALID_MOVES = ['N', 'S', 'E', 'W', 'STAY'];
 
+/** A millisecond clock: the precise one when the sandbox has it, else Date.now(). */
+function nowMs() {
+  return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+}
+
 /** Keep the action inside the rules: a valid move, debug text and tiles within the limits. */
 function finishAction(action, rules) {
   if (!action || VALID_MOVES.indexOf(action.move) < 0) return { move: 'STAY', debug: 'invalid action replaced by STAY' };
@@ -1485,10 +1506,12 @@ function createBot(setup) {
   const rules = Object.assign({}, FALLBACK_RULES, setup && setup.rules);
   let think = null;
   let setupError = '';
+  // Milliseconds our act calls have used this game, and whether we must now think cheaply.
+  const clock = { usedMs: 0, cheap: false };
   try {
     const grid = makeGrid(setup.map);
     // holeDist: steps from any tile into the nearest hole (used to value cheese and to flee).
-    const ctx = { grid, rules, holeDist: bfs(grid, grid.mouseAdj, grid.holes.map((h) => h.tile)) };
+    const ctx = { grid, rules, clock, holeDist: bfs(grid, grid.mouseAdj, grid.holes.map((h) => h.tile)) };
     // Warm the cache with the distance maps every turn needs, while we have 500 ms to spare.
     for (const h of grid.holes) distanceFrom(grid, 'mouse', h.entrance);
     think = setup.role === 'cat' ? createCatBrain(ctx) : createMouseBrain(ctx);
@@ -1498,11 +1521,15 @@ function createBot(setup) {
 
   return function act(obs) {
     if (!think) return { move: 'STAY', debug: `setup failed: ${setupError}`.slice(0, rules.debugMaxChars) };
+    const started = nowMs();
+    clock.cheap = clock.usedMs > CHEAP_MODE_SHARE * rules.gameTimeMs;
     try {
       return finishAction(think(obs), rules);
     } catch (err) {
       // Never throw: a crash would cost the turn anyway, this way the replay says why.
       return { move: 'STAY', debug: `error, staying: ${err && err.message}`.slice(0, rules.debugMaxChars) };
+    } finally {
+      clock.usedMs += nowMs() - started;
     }
   };
 }

@@ -98,6 +98,16 @@ test('mouse flees from an adjacent cat', () => {
   assert.ok(manhattan(after(me, action), cat) >= 2, `moved ${moveOf(action)}`);
 });
 
+test('mouse in cheap mode (game time budget spent) still flees an adjacent cat', () => {
+  // A negative budget means "already spent": the guard puts the bot in cheap mode from turn 1.
+  const bot = createBot({ role: 'mouse', map: ROOM, rules: { ...RULES, gameTimeMs: -1 } });
+  const me = [4, 3];
+  const cat = [3, 3];
+  const action = bot(mouseObs({ cat: { x: cat[0], y: cat[1], facing: 'E', stamina: 10 }, bell: 1 }, { x: me[0], y: me[1] }));
+  assert.match(action.debug, /cheap mode/);
+  assert.ok(manhattan(after(me, action), cat) >= 2, `moved ${moveOf(action)}`);
+});
+
 test('mouse heads to the cheese when no cat is around', () => {
   const action = mouseBot()(mouseObs({ cheese: [[6, 5]] }, { x: 1, y: 5 }));
   assert.equal(moveOf(action), 'E');

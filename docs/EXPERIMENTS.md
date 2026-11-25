@@ -36,3 +36,23 @@ pounce, and the strict "sprint only when sure" rule cost half of our catches aga
 mice. Open ideas for the cat: herding over more than one move (cut the mouse off from holes and
 cheese, not just its next step), modelling heavy turns of a carrier in the minimax, and guarding
 hole entrances against a juker instead of chasing it.
+
+## v3 (2026-11-25, after "Live round 2" in `docs/REPLAY_ANALYSIS.md`)
+v2 frozen as `sim/bots/v2.js`.
+
+### Timeout (live: our mouse ran out of its 5 s on a mansion vs veraguillen)
+Replay: 29x19 mansion, the rival cat crashed every turn and stood still, and our mouse heard it from
+21.8 tiles away (the sim's bell range was 6–11). A cat that is always heard makes the mouse build 12
+hypotheses every turn. Reproduction (`idle` cat, 10 mansions, forced `bellRange`, total mouse ms per game,
+this machine):
+
+| | normal bell | bell 22 | bell 30 | bell 30, budget 1000 ms (a server ~5x slower) |
+|---|---|---|---|---|
+| v2 | mean 766, max 1515 | mean 1858, max 2492 | mean 2395, max 2976 | **out of time 10/10** |
+| T1 | mean 400, max 689 | — | mean 1086, max 1368 | — |
+| T1 + T2 | — | — | mean 1075, max 1345 | mean 800, max 894, out of time 0/10 |
+
+| Date | Idea | Measured | Kept? |
+|------|------|----------|-------|
+| 2026-11-25 | **T1 Hot loop.** Profile: 82% of the time in `buildMouseView` (closures called hypotheses × tiles × 2 per turn). Each hypothesis's cat-time map is now computed once per turn into an array. Same decisions. | Mirror vs frozen v2: 40/40 draws (identical play). Mouse ms/game ÷2 (see table). `npm run check` mansion mouse avg 1.55→1.21 ms, max 10.8→5.3 ms. | ✅ kept |
+| 2026-11-25 | **T2 Game budget guard.** `createBot` adds up the ms of every `act`; past 70% of `rules.gameTimeMs` (3.5 s) the mouse uses a single worst-case hypothesis (one BFS from the whole cat set, like v1) and says `[cheap mode]` in its debug. | Budget 1000 ms, bell 30: v2 runs out of time in 10/10 houses, T1+T2 in 0/10 (max 894 ms). Unit test: cheap mode still flees an adjacent cat. | ✅ kept |
