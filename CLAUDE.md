@@ -18,7 +18,7 @@ author must be able to explain every line in a live interview.
 - Readable over clever. Short functions, named constants, comments explain *why*.
 - Sections in `src/bot.js`: constants → grid/pathfinding utils → parameter estimation →
   cat logic → mouse logic → `createBot`.
-- No dependencies anywhere in the repo (Node >= 20 built-ins only, `node:test` for tests).
+- No dependencies anywhere in the repo (Node >= 20.19 built-ins only, `node:test` for tests).
 
 ## Layout and ownership
 See `docs/ARCHITECTURE.md` for the interfaces between modules. Keep to your module's files

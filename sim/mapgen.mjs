@@ -1,4 +1,3 @@
-'use strict';
 // Random house generator.
 //
 // Layout = recursive division: start with one big room, split it with a wall that has a
@@ -9,15 +8,15 @@
 // Walls sit on even coordinates and doorways on odd ones, which is what keeps every split
 // from blocking an earlier doorway.
 
-const { HOUSE_KINDS, sampleParams, sampleLayout } = require('./params');
-const { DIR_NAMES, DIRS, Grid, bfsDistances } = require('./grid');
+import { HOUSE_KINDS, sampleParams, sampleLayout } from './params.mjs';
+import { DIR_NAMES, DIRS, Grid, bfsDistances } from './grid.mjs';
 
 const MAX_ATTEMPTS = 50;
 
 /**
- * @param {import('./rng').Rng} rng
+ * @param {import('./rng.mjs').Rng} rng
  * @param {string} [houseKind] one of HOUSE_KINDS; random when missing
- * @returns {{ map: object, params: import('./params').HouseParams, kind: string }}
+ * @returns {{ map: object, params: import('./params.mjs').HouseParams, kind: string }}
  */
 function generateHouse(rng, houseKind) {
   const kind = houseKind || rng.pick(HOUSE_KINDS);
@@ -228,4 +227,4 @@ function validateMap(map) {
   return { ok: errors.length === 0, errors };
 }
 
-module.exports = { generateHouse, buildMap, validateMap };
+export { generateHouse, buildMap, validateMap };

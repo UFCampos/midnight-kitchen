@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Midnight Kitchen Simulator</title>
+  <meta name="description" content="Local simulator for the Midnight Kitchen cat-and-mouse bot challenge: watch matches turn by turn and run arenas between bots.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 26 L28 26 L23 7 Z' fill='%23f7c948' stroke='%23c9971c' stroke-width='2'/%3E%3Ccircle cx='19' cy='19' r='2.5' fill='%23c9971c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Midnight Kitchen</h1>
+        <p>bot simulator</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-btn-match" aria-controls="tab-match" aria-selected="true" data-tab="match">Match</button>
+      <button role="tab" id="tab-btn-arena" aria-controls="tab-arena" aria-selected="false" data-tab="arena">Arena</button>
+      <button role="tab" id="tab-btn-about" aria-controls="tab-about" aria-selected="false" data-tab="about">About &amp; rules</button>
+    </nav>
+    <p class="topbar-note">Numbers in this simulator are guesses <a href="#about" data-tab-link="about">(why?)</a></p>
+  </header>
+
+  <main>
+    <!-- ============================================================ MATCH -->
+    <section id="tab-match" role="tabpanel" aria-labelledby="tab-btn-match" class="match-layout">
+      <aside class="card setup" aria-label="Match setup">
+        <h2>New match</h2>
+        <div class="field">
+          <label for="match-cat">Cat</label>
+          <div class="bot-picker">
+            <select id="match-cat" data-bot-select></select>
+            <button type="button" class="icon-btn" data-upload-for="match-cat" title="Upload a bot file (.js)" aria-label="Upload a cat bot file">⇪</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="match-mouse">Mouse</label>
+          <div class="bot-picker">
+            <select id="match-mouse" data-bot-select></select>
+            <button type="button" class="icon-btn" data-upload-for="match-mouse" title="Upload a bot file (.js)" aria-label="Upload a mouse bot file">⇪</button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="match-both-legs"> Also play the return leg (roles swapped)</label>
+        <div class="field-row">
+          <div class="field">
+            <label for="match-kind">House</label>
+            <select id="match-kind" data-kind-select></select>
+          </div>
+          <div class="field">
+            <label for="match-seed">Seed</label>
+            <div class="bot-picker">
+              <input id="match-seed" type="number" min="0" step="1" value="1" inputmode="numeric">
+              <button type="button" class="icon-btn" id="match-dice" title="Random seed" aria-label="Random seed">⚄</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="primary" id="match-play">Play match</button>
+        <div class="progress" id="match-progress" hidden><div class="progress-bar"></div></div>
+        <p class="hint">Drop a bot <code>.js</code>, a replay <code>.json</code> or a meow.tel turn log <code>.jsonl</code> anywhere on the page.</p>
+
+        <h2 class="spaced">Replay</h2>
+        <div class="button-row">
+          <button type="button" id="replay-export" disabled>Export JSON</button>
+          <button type="button" id="replay-import" title="A replay .json exported here, or a meow.tel turn log .jsonl">Open file…</button>
+        </div>
+        <p class="hint" id="replay-info">No match loaded.</p>
+        <p class="hint session-note">Temporary session: nothing is saved. Bot files you load stay in this tab only and are gone when you reload.</p>
+        <input type="file" id="file-input" accept=".js,.mjs,.json,.jsonl" hidden>
+      </aside>
+
+      <div class="stage">
+        <div class="stage-bar">
+          <div class="segmented" id="leg-tabs" role="tablist" aria-label="Leg"></div>
+          <div class="segmented" role="radiogroup" aria-label="Point of view" id="view-toggle">
+            <button type="button" role="radio" aria-checked="true" data-view="god" title="Everything (V)">God view</button>
+            <button type="button" role="radio" aria-checked="false" data-view="cat" title="What the cat sees and smells (V)">Cat view</button>
+            <button type="button" role="radio" aria-checked="false" data-view="mouse" title="What the mouse sees and hears (V)">Mouse view</button>
+          </div>
+          <details class="layers">
+            <summary>Layers</summary>
+            <div class="layers-menu">
+              <label class="check"><input type="checkbox" data-layer="sight" checked> Cat sight cone</label>
+              <label class="check"><input type="checkbox" data-layer="scent" checked> Scent</label>
+              <label class="check"><input type="checkbox" data-layer="bell" checked> Bell</label>
+              <label class="check"><input type="checkbox" data-layer="markers" checked> Event markers</label>
+              <label class="check"><input type="checkbox" data-layer="catDebug" checked> Cat debugTiles</label>
+              <label class="check"><input type="checkbox" data-layer="mouseDebug" checked> Mouse debugTiles</label>
+            </div>
+          </details>
+        </div>
+
+        <div class="board-wrap" id="board-wrap">
+          <canvas id="board" aria-label="Game board"></canvas>
+          <div class="board-empty" id="board-empty">
+            <p class="big">Pick a cat and a mouse, then press <strong>Play match</strong>.</p>
+            <p>Or open a replay <code>.json</code> or a meow.tel turn log <code>.jsonl</code>.</p>
+          </div>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="sw sw-sight"></i>cat sight</span>
+          <span><i class="sw sw-scent"></i>scent</span>
+          <span><i class="sw sw-bell"></i>bell</span>
+          <span><i class="sw sw-catdbg"></i>cat debug</span>
+          <span><i class="sw sw-mousedbg"></i>mouse debug</span>
+          <span><i class="sw sw-table"></i>table</span>
+        </div>
+
+        <div class="transport" aria-label="Playback">
+          <div class="transport-buttons">
+            <button type="button" class="icon-btn" id="btn-first" title="First turn (Home)" aria-label="First turn">⏮</button>
+            <button type="button" class="icon-btn" id="btn-prev-event" title="Previous event ([)" aria-label="Previous event">⇤</button>
+            <button type="button" class="icon-btn" id="btn-back" title="Step back (←)" aria-label="Step back">◀</button>
+            <button type="button" class="icon-btn play" id="btn-play" title="Play / pause (Space)" aria-label="Play">▶</button>
+            <button type="button" class="icon-btn" id="btn-forward" title="Step forward (→)" aria-label="Step forward">▶|</button>
+            <button type="button" class="icon-btn" id="btn-next-event" title="Next event (])" aria-label="Next event">⇥</button>
+            <button type="button" class="icon-btn" id="btn-last" title="Last turn (End)" aria-label="Last turn">⏭</button>
+          </div>
+          <div class="turn-label"><span id="turn-label">turn – / –</span></div>
+          <label class="speed">
+            <span>Speed</span>
+            <input type="range" id="speed" min="1" max="60" value="12" aria-label="Turns per second">
+            <output id="speed-out">12/s</output>
+          </label>
+        </div>
+        <div class="timeline">
+          <div class="timeline-marks" id="timeline-marks"></div>
+          <input type="range" id="scrubber" min="1" max="1" value="1" aria-label="Turn">
+        </div>
+      </div>
+
+      <aside class="panels" aria-label="Match details">
+        <div class="card scoreboard">
+          <div class="score-side cat">
+            <span class="who">Cat</span>
+            <span class="bot-name" id="score-cat-name">–</span>
+            <span class="score" id="score-cat">0</span>
+          </div>
+          <div class="score-vs">vs</div>
+          <div class="score-side mouse">
+            <span class="who">Mouse</span>
+            <span class="bot-name" id="score-mouse-name">–</span>
+            <span class="score" id="score-mouse">0</span>
+          </div>
+          <p class="state-line" id="state-line"></p>
+        </div>
+
+        <div class="card bot-card cat" id="cat-card">
+          <div class="bot-card-head">
+            <h3>Cat</h3>
+            <span class="badge" id="cat-status"></span>
+          </div>
+          <p class="action" id="cat-action">–</p>
+          <p class="debug" id="cat-debug"></p>
+          <pre class="console" id="cat-console" aria-label="Cat console output"></pre>
+        </div>
+
+        <div class="card bot-card mouse" id="mouse-card">
+          <div class="bot-card-head">
+            <h3>Mouse</h3>
+            <span class="badge" id="mouse-status"></span>
+          </div>
+          <p class="action" id="mouse-action">–</p>
+          <p class="debug" id="mouse-debug"></p>
+          <pre class="console" id="mouse-console" aria-label="Mouse console output"></pre>
+        </div>
+
+        <div class="card events-card">
+          <h3>Events <span class="muted" id="events-count"></span></h3>
+          <ol class="events" id="events-list"></ol>
+        </div>
+
+        <details class="card params-card">
+          <summary>House parameters <span class="muted">(simulator guesses)</span></summary>
+          <p class="hint">Hidden from the bots, and different in every house. These are the simulator's guesses at the real
+            engine's numbers, not the real values. They will be calibrated against real replays.</p>
+          <table class="params" id="params-table"></table>
+        </details>
+      </aside>
+    </section>
+
+    <!-- ============================================================ ARENA -->
+    <section id="tab-arena" role="tabpanel" aria-labelledby="tab-btn-arena" class="arena-layout" hidden>
+      <aside class="card setup" aria-label="Arena setup">
+        <h2>Arena</h2>
+        <p class="hint">Bot A against bot B on N houses. Each house is played twice: A as the cat, then A as the mouse.
+          Match score = cat points + mouse points, like the real ladder.</p>
+        <div class="field">
+          <label for="arena-a">Bot A</label>
+          <div class="bot-picker">
+            <select id="arena-a" data-bot-select></select>
+            <button type="button" class="icon-btn" data-upload-for="arena-a" title="Upload a bot file (.js)" aria-label="Upload bot A">⇪</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="arena-b">Bot B</label>
+          <div class="bot-picker">
+            <select id="arena-b" data-bot-select></select>
+            <button type="button" class="icon-btn" data-upload-for="arena-b" title="Upload a bot file (.js)" aria-label="Upload bot B">⇪</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="arena-houses">Houses</label>
+            <input id="arena-houses" type="number" min="1" max="1000" step="1" value="20" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="arena-seed">Seed</label>
+            <input id="arena-seed" type="number" min="0" step="1" value="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="field">
+          <label for="arena-kind">Houses of kind</label>
+          <select id="arena-kind" data-kind-select></select>
+        </div>
+        <button type="button" class="primary" id="arena-run">Run arena</button>
+        <div class="progress" id="arena-progress" hidden><div class="progress-bar"></div></div>
+        <p class="hint" id="arena-status"></p>
+        <p class="hint">Same houses and seeds as <code>node sim/arena.js --seed N</code>.</p>
+        <p class="hint session-note">Temporary session: nothing is saved. Bot files you load stay in this tab only and are gone when you reload.</p>
+      </aside>
+
+      <div class="arena-results" id="arena-results">
+        <div class="card arena-empty" id="arena-empty">
+          <p class="big">Run an arena to compare two bots.</p>
+          <p>Results appear here as houses finish. Click a house to watch it.</p>
+        </div>
+        <div id="arena-report" hidden>
+          <div class="card headline" id="arena-headline"></div>
+          <div class="arena-grid">
+            <div class="card">
+              <h3>Stats per side</h3>
+              <table class="stats" id="arena-stats"></table>
+            </div>
+            <div class="card">
+              <h3>By house kind <span class="muted">(A − B)</span></h3>
+              <table class="stats" id="arena-kinds"></table>
+              <div id="arena-errors"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Houses <span class="muted">click one to open it in the viewer</span></h3>
+            <div class="houses-wrap"><table class="stats houses" id="arena-houses-table"></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ ABOUT -->
+    <section id="tab-about" role="tabpanel" aria-labelledby="tab-btn-about" class="about" hidden>
+      <article class="card prose">
+        <h2>The game</h2>
+        <p>Midnight Kitchen is a hidden-information chase on a grid house. One bot plays the <strong>cat</strong>, the
+          other the <strong>mouse</strong>, for 400 simultaneous turns. Every match is two legs on the same house, with
+          roles swapped; a side's match score is its cat points plus its mouse points.</p>
+        <ul>
+          <li><strong>Cat</strong>: moves one tile, or sprints two in a straight line for stamina. Sees a cone in front
+            and a small circle around itself (walls and holes block sight). Smells the scent the mouse leaves; scent fades
+            over time. Cannot enter holes.</li>
+          <li><strong>Mouse</strong>: moves one tile, sees all around but not far, hears the cat's bell (a rough distance,
+            louder after a sprint). Picks up cheese by stepping on it and delivers it into any hole. Carrying is heavy:
+            some turns it cannot move. It can drop the cheese, and travel through tunnels between holes, unseen.</li>
+          <li><strong>Points</strong>: catch = cat +3, delivery = mouse +3, every 15 turns the mouse spends in holes or
+            tunnels = cat +1 (the hiding tax).</li>
+          <li><strong>Bots</strong>: one <code>.js</code> file defining <code>createBot(setup)</code>, which returns
+            <code>act(obs)</code>. 50 ms per turn, 5 s per game, 500 ms for <code>createBot</code>. A timeout or an
+            exception means <code>STAY</code>. Return <code>debug</code> text and <code>debugTiles</code> to explain
+            decisions; they show up in the viewer.</li>
+        </ul>
+        <p>The full rules are in <code>docs/RULES.md</code> in the repository.</p>
+      </article>
+
+      <article class="card prose">
+        <h2>Using the simulator</h2>
+        <ul>
+          <li><strong>Match</strong>: pick a cat and a mouse (built-in reference bots or your own file), a house kind and a
+            seed, and press Play. The viewer shows each turn as the bots saw it, at the start of the turn, with what each
+            bot decided. <em>Cat view</em> and <em>Mouse view</em> hide what that bot could not see.</li>
+          <li><strong>Arena</strong>: bot A vs bot B over many houses, with the same statistics as the command-line arena
+            (<code>npm run arena</code>). Click a house to replay it.</li>
+          <li><strong>Replays</strong>: export a match as JSON and open it anywhere to share it. Turn logs downloaded
+            from meow.tel (<code>.jsonl</code>) open in the same viewer; real logs don't include the hidden numbers, so
+            sight is approximated from the public vision ranges and scent and the bell are not shown.</li>
+          <li><strong>Shortcuts</strong>: <kbd>Space</kbd> play/pause, <kbd>←</kbd>/<kbd>→</kbd> step
+            (<kbd>Shift</kbd> = 10 turns), <kbd>[</kbd>/<kbd>]</kbd> previous/next event, <kbd>Home</kbd>/<kbd>End</kbd>,
+            <kbd>V</kbd> cycle the point of view.</li>
+        </ul>
+        <p>Bots run in sandboxed Web Workers with a seeded <code>Math.random</code>, so a seed always replays the same game,
+          unless a bot is slow enough to time out (timing depends on the machine).</p>
+        <p><strong>Temporary session</strong>: nothing is saved and nothing is uploaded. The bot files you load live
+          only in this tab; reload the page and they are gone.</p>
+      </article>
+
+      <article class="card prose warning">
+        <h2>These numbers are guesses</h2>
+        <p>The official rules do not publish the hidden numbers (how far the cat sees, how fast scent fades, how far the
+          bell carries, ...) and they change per house. This simulator samples them from ranges we <em>guessed</em>, and
+          fills the rule details the official page leaves open with documented assumptions
+          (<code>docs/SIM_ASSUMPTIONS.md</code>). They will be calibrated against real match replays. Treat results as
+          relative comparisons between bots, not as predictions of ladder scores.</p>
+      </article>
+    </section>
+  </main>
+
+  <div class="drop-overlay" id="drop-overlay" hidden><p>Drop a bot <code>.js</code>, a replay <code>.json</code> or a turn log <code>.jsonl</code></p></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

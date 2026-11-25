@@ -1,0 +1,6 @@
+[
+  { "id": "starter", "name": "Starter", "url": "starter.js", "description": "The site's starter bot: stays put in both roles." },
+  { "id": "greedy", "name": "Greedy (reference)", "url": "../../sim/bots/greedy.js", "description": "Chases what it sees, goes for the nearest cheese." },
+  { "id": "random", "name": "Random (reference)", "url": "../../sim/bots/random.js", "description": "Random legal moves; fuzzes every kind of action." },
+  { "id": "idle", "name": "Idle (reference)", "url": "../../sim/bots/idle.js", "description": "Never moves." }
+]

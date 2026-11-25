@@ -1,4 +1,3 @@
-'use strict';
 // Hidden house parameters and house layouts.
 //
 // The real game never tells the bots these numbers and they change per house. Every value
@@ -106,4 +105,4 @@ function sampleLayout(rng, houseKind) {
   return layout;
 }
 
-module.exports = { HOUSE_KINDS, BASE_RANGES, KIND_RANGES, LAYOUT_RANGES, sampleParams, sampleLayout };
+export { HOUSE_KINDS, BASE_RANGES, KIND_RANGES, LAYOUT_RANGES, sampleParams, sampleLayout };

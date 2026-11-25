@@ -7,10 +7,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
-const { createRng, hashSeed } = require('./rng');
-const { HOUSE_KINDS } = require('./params');
-const { generateHouse } = require('./mapgen');
-const { runLeg } = require('./engine');
+const { HOUSE_KINDS } = require('./params.mjs');
+const { runLeg } = require('./engine.mjs');
+const { makeHouse, botSeed, matchPoints, ArenaTally } = require('./match.mjs');
 const { loadBot } = require('./loadBot');
 
 const USAGE = `Usage: node sim/arena.js [options]
@@ -30,121 +29,43 @@ const USAGE = `Usage: node sim/arena.js [options]
 
 // ------------------------------------------------------------------ playing
 
-/** Everything needed to replay house i: kind, map, hidden params, seeds. */
-function makeHouse(opts, index) {
-  const houseSeed = hashSeed(opts.seed, index, 'house');
-  const house = generateHouse(createRng(houseSeed), opts.kind);
-  return { index, ...house, legSeed: hashSeed(opts.seed, index, 'leg') };
-}
-
 function playLeg(opts, house, catFile, mouseFile, legNumber, record) {
-  const botSeed = (role) => hashSeed(house.legSeed, legNumber, role);
   return runLeg({
     map: house.map,
     params: house.params,
     seed: house.legSeed,
-    catCreate: loadBot(catFile, { seed: botSeed('cat'), hardTimeout: opts.strict }),
-    mouseCreate: loadBot(mouseFile, { seed: botSeed('mouse'), hardTimeout: opts.strict }),
+    catCreate: loadBot(catFile, { seed: botSeed(house, legNumber, 'cat'), hardTimeout: opts.strict }),
+    mouseCreate: loadBot(mouseFile, { seed: botSeed(house, legNumber, 'mouse'), hardTimeout: opts.strict }),
     record,
   });
 }
 
 /** Both legs on one house. Returns the legs plus A's and B's match points. */
 function playHouse(opts, index, record = false) {
-  const house = makeHouse(opts, index);
+  const house = makeHouse(opts.seed, index, opts.kind);
   const leg1 = playLeg(opts, house, opts.a, opts.b, 1, record); // A is the cat
   const leg2 = playLeg(opts, house, opts.b, opts.a, 2, record); // A is the mouse
-  return {
-    house,
-    legs: [leg1, leg2],
-    aPoints: leg1.score.cat + leg2.score.mouse,
-    bPoints: leg1.score.mouse + leg2.score.cat,
-  };
+  return { house, legs: [leg1, leg2], ...matchPoints(leg1, leg2) };
 }
 
 // ------------------------------------------------------------------ stats
 
-function emptySide() {
-  return {
-    points: 0, catches: 0, deliveries: 0, hidingTaxPaid: 0,
-    ms: 0, turns: 0, errors: 0, timeouts: 0, invalid: 0, outOfTime: 0,
-  };
-}
-
-/** Adds one leg to a side's totals. `role` is the role that side played in this leg. */
-function addLeg(side, leg, role) {
-  const s = leg.stats;
-  if (role === 'cat') side.catches += s.catches;
-  else {
-    side.deliveries += s.deliveries;
-    side.hidingTaxPaid += s.hidingTax;
-  }
-  side.ms += s[`${role}Ms`];
-  side.turns += s.turnsPlayed;
-  side.errors += s.errors[role];
-  side.timeouts += s.timeouts[role];
-  side.invalid += s.invalid[role];
-  side.outOfTime += s.outOfTime[role] ? 1 : 0;
-}
-
-function meanAndCi(values) {
-  const n = values.length;
-  const mean = values.reduce((a, b) => a + b, 0) / n;
-  if (n < 2) return { mean, ci95: 0 };
-  const variance = values.reduce((acc, v) => acc + (v - mean) ** 2, 0) / (n - 1);
-  return { mean, ci95: 1.96 * Math.sqrt(variance / n) };
-}
-
 function runArena(opts) {
   const started = Date.now();
-  const a = emptySide();
-  const b = emptySide();
-  const diffs = [];
-  const byKind = {};
-  const errorSamples = [];
-  let wins = 0;
-  let draws = 0;
-  let losses = 0;
-
+  const tally = new ArenaTally();
   for (let i = 0; i < opts.houses; i++) {
     const result = playHouse(opts, i);
-    const [leg1, leg2] = result.legs;
-    addLeg(a, leg1, 'cat');
-    addLeg(b, leg1, 'mouse');
-    addLeg(b, leg2, 'cat');
-    addLeg(a, leg2, 'mouse');
-    a.points += result.aPoints;
-    b.points += result.bPoints;
-
-    const diff = result.aPoints - result.bPoints;
-    diffs.push(diff);
-    if (diff > 0) wins++;
-    else if (diff < 0) losses++;
-    else draws++;
-    const kind = (byKind[result.house.kind] ||= { houses: 0, diffs: [] });
-    kind.houses++;
-    kind.diffs.push(diff);
-    for (const msg of [...leg1.stats.errorMessages, ...leg2.stats.errorMessages]) {
-      if (errorSamples.length < 5) errorSamples.push(`house ${i}: ${msg}`);
-    }
+    tally.addHouse(result.house, result.legs);
   }
-
-  const finish = (side) => ({
-    ...side,
-    meanPoints: side.points / opts.houses,
-    msPerTurn: side.turns ? side.ms / side.turns : 0,
-  });
-  const kinds = {};
-  for (const [kind, k] of Object.entries(byKind)) kinds[kind] = { houses: k.houses, ...meanAndCi(k.diffs) };
-
+  const s = tally.summary();
   return {
     a: opts.a, b: opts.b, houses: opts.houses, seed: opts.seed, kind: opts.kind || 'all',
-    wins, draws, losses,
-    diff: meanAndCi(diffs),
-    sideA: finish(a),
-    sideB: finish(b),
-    kinds,
-    errorSamples,
+    wins: s.wins, draws: s.draws, losses: s.losses,
+    diff: s.diff,
+    sideA: s.sideA,
+    sideB: s.sideB,
+    kinds: s.kinds,
+    errorSamples: s.errorSamples,
     seconds: (Date.now() - started) / 1000,
   };
 }
