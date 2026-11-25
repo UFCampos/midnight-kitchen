@@ -15,7 +15,7 @@
 
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { mulberry32 } = require('./rng');
+const { mulberry32 } = require('./rng.mjs');
 
 const MAX_LOG_LINES = 20;
 

@@ -5,10 +5,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createRng, hashSeed } = require('../sim/rng');
-const { HOUSE_KINDS, LAYOUT_RANGES } = require('../sim/params');
-const { generateHouse, buildMap, validateMap } = require('../sim/mapgen');
-const { runLeg, normalizeAction, DEFAULT_RULES } = require('../sim/engine');
+const { createRng, hashSeed } = require('../sim/rng.mjs');
+const { HOUSE_KINDS, LAYOUT_RANGES } = require('../sim/params.mjs');
+const { generateHouse, buildMap, validateMap } = require('../sim/mapgen.mjs');
+const { runLeg, normalizeAction, DEFAULT_RULES } = require('../sim/engine.mjs');
 const { loadBot } = require('../sim/loadBot');
 const { runArena } = require('../sim/arena');
 
@@ -408,9 +408,12 @@ test('same seed, same game', () => {
   const { map, params } = generateHouse(createRng(5), 'ranch');
   const greedy = path.join(__dirname, '../sim/bots/greedy.js');
   const random = path.join(__dirname, '../sim/bots/random.js');
+  // Generous time limits: this test is about the random streams, not about a busy machine
+  // turning a slow call into a timeout (STAY) in one run and not the other.
+  const relaxed = { botTimeMs: 1e6, gameTimeMs: 1e9 };
   const once = () => runLeg({
-    map, params, seed: 9,
-    catCreate: loadBot(greedy, { seed: 1 }), mouseCreate: loadBot(random, { seed: 2 }),
+    map, params, seed: 9, rules: relaxed,
+    catCreate: loadBot(greedy, { seed: 1, hardTimeout: false }), mouseCreate: loadBot(random, { seed: 2, hardTimeout: false }),
   }).turns.map((t) => [t.cat, t.mouse, t.events]);
   assert.deepEqual(once(), once());
 });
@@ -455,7 +458,8 @@ test('loadBot: escape attempts fail, infinite loops are interrupted', () => {
       };
     }
   `);
-  const rules = { ...DEFAULT_RULES, botTimeMs: 20 };
+  // Generous limit: this part checks the sandbox, not timing (20 ms was flaky under parallel tests).
+  const rules = { ...DEFAULT_RULES, botTimeMs: 1000 };
   const act = loadBot(escape)({ role: 'cat', map: ROOM, rules });
   assert.equal(act({ turn: 1 }).debug, 'blocked');
 

@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Static web simulator. Marks web/js/*.js as ES modules so the Node tests can require() the pure ones (e.g. replay.js). Nothing to install.",
+  "type": "module"
+}

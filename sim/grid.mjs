@@ -1,4 +1,3 @@
-'use strict';
 // Grid helpers shared by the map generator and the engine: tile queries, line of sight, BFS.
 
 const DIR_NAMES = ['N', 'S', 'E', 'W'];
@@ -96,4 +95,4 @@ function bfsDistances(grid, sx, sy, passable) {
   return dist;
 }
 
-module.exports = { DIR_NAMES, DIRS, Grid, hasLineOfSight, bfsDistances };
+export { DIR_NAMES, DIRS, Grid, hasLineOfSight, bfsDistances };

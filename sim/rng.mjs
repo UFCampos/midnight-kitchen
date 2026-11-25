@@ -1,4 +1,3 @@
-'use strict';
 // Seeded pseudo-random numbers. Everything random in the simulator (house layout, hidden
 // parameters, engine rolls, the bots' Math.random) comes from one of these streams, so the
 // same seed always replays the same game.
@@ -66,4 +65,4 @@ function createRng(seed) {
   };
 }
 
-module.exports = { mulberry32, hashSeed, createRng };
+export { mulberry32, hashSeed, createRng };
