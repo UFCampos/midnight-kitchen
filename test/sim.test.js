@@ -458,7 +458,8 @@ test('loadBot: escape attempts fail, infinite loops are interrupted', () => {
       };
     }
   `);
-  const rules = { ...DEFAULT_RULES, botTimeMs: 20 };
+  // Generous limit: this part checks the sandbox, not timing (20 ms was flaky under parallel tests).
+  const rules = { ...DEFAULT_RULES, botTimeMs: 1000 };
   const act = loadBot(escape)({ role: 'cat', map: ROOM, rules });
   assert.equal(act({ turn: 1 }).debug, 'blocked');
 
