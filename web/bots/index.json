@@ -2,5 +2,7 @@
   { "id": "starter", "name": "Starter", "url": "starter.js", "description": "The site's starter bot: stays put in both roles." },
   { "id": "greedy", "name": "Greedy (reference)", "url": "../../sim/bots/greedy.js", "description": "Chases what it sees, goes for the nearest cheese." },
   { "id": "random", "name": "Random (reference)", "url": "../../sim/bots/random.js", "description": "Random legal moves; fuzzes every kind of action." },
+  { "id": "camper", "name": "Camper (reference)", "url": "../../sim/bots/camper.js", "description": "Cat parks on a central tile and scans N/S (model of a real meow.tel cat); greedy mouse." },
+  { "id": "juker", "name": "Juker (reference)", "url": "../../sim/bots/juker.js", "description": "Mouse sidesteps a visible cat and baits with drops (model of a real meow.tel mouse); greedy cat." },
   { "id": "idle", "name": "Idle (reference)", "url": "../../sim/bots/idle.js", "description": "Never moves." }
 ]

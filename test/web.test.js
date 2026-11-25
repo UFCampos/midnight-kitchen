@@ -237,8 +237,12 @@ test('the dev server only serves web/ and sim/', () => {
 
 test('built-in bots: only the starter and the reference bots, never ours', () => {
   const index = JSON.parse(fs.readFileSync(path.join(WEB, 'bots/index.json'), 'utf8'));
-  assert.deepEqual(index.map((b) => b.id), ['starter', 'greedy', 'random', 'idle']);
-  for (const bot of index) assert.ok(fs.existsSync(path.join(WEB, 'bots', bot.url)), bot.url);
+  assert.deepEqual(index.map((b) => b.id), ['starter', 'greedy', 'random', 'camper', 'juker', 'idle']);
+  for (const bot of index) {
+    assert.ok(fs.existsSync(path.join(WEB, 'bots', bot.url)), bot.url);
+    // Our bot and its frozen versions (sim/bots/v1.js, ...) are never published.
+    assert.doesNotMatch(bot.url, /src\/|\/v\d+\.js$/, bot.url);
+  }
   const ours = fs.readFileSync(path.join(__dirname, '../src/bot.js'), 'utf8');
   for (const name of fs.readdirSync(path.join(WEB, 'bots'))) {
     assert.notEqual(fs.readFileSync(path.join(WEB, 'bots', name), 'utf8'), ours, `web/bots/${name} is our bot`);
