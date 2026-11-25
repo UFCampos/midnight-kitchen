@@ -1,0 +1,643 @@
+'use strict';
+// Game engine: plays one leg (one cat bot vs one mouse bot on one house) by the rules in
+// docs/RULES.md. Rule details the official page leaves open are documented in
+// docs/SIM_ASSUMPTIONS.md; comments marked "ASSUMPTION" point at them.
+//
+// One turn:
+//   1. roll `heavy` for a carrying mouse, hand out last turn's events
+//   2. build both observations from the same state, call both bots (timed)
+//   3. resolve: cat moves, mouse moves, then catch / delivery / pickup, scent,
+//      hiding tax, cheese respawn. Events produced here reach both bots next turn.
+
+const { createRng, hashSeed } = require('./rng');
+const { DIR_NAMES, DIRS, Grid, hasLineOfSight, bfsDistances } = require('./grid');
+
+/** Public rules, as handed to the bots in setup.rules. Numbers not given by RULES.md are guesses. */
+const DEFAULT_RULES = Object.freeze({
+  maxTurns: 400,
+  catchPoints: 3,
+  cheesePoints: 3,
+  hidingTaxEvery: 15,
+  botTimeMs: 50,
+  gameTimeMs: 5000,
+  initTimeMs: 500,
+  debugMaxChars: 200,
+  debugMaxTiles: 200,
+});
+
+const MOVES = ['N', 'S', 'E', 'W', 'STAY'];
+const STAY = Object.freeze({ move: 'STAY' });
+const NO_SCENT = -1;
+const TIMEOUT_CODE = 'ERR_SCRIPT_EXECUTION_TIMEOUT'; // thrown by node:vm (see loadBot.js)
+
+const round1 = (v) => Math.round(v * 10) / 10;
+const round2 = (v) => Math.round(v * 100) / 100;
+const now = () => performance.now();
+
+// ---------------------------------------------------------------- vision
+
+/**
+ * Tiles the cat sees: a 90-degree cone in front (forward distance 1..catViewRange, sideways
+ * offset <= forward distance) plus a disc of radius catNearRange all around. Line of sight
+ * is blocked by walls and holes.
+ * @returns {number[]} tile keys
+ */
+function catVisibleKeys(grid, cat, params) {
+  const { dx: fx, dy: fy } = DIRS[cat.facing];
+  const reach = Math.ceil(Math.max(params.catViewRange, params.catNearRange));
+  const near2 = params.catNearRange * params.catNearRange;
+  const keys = [];
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const x = cat.x + dx;
+      const y = cat.y + dy;
+      if (!grid.inBounds(x, y)) continue;
+      const forward = dx * fx + dy * fy;
+      const sideways = Math.abs(dx * fy - dy * fx);
+      const inCone = forward >= 1 && forward <= params.catViewRange && sideways <= forward;
+      const inNear = dx * dx + dy * dy <= near2;
+      if ((inCone || inNear) && hasLineOfSight(grid, cat.x, cat.y, x, y)) keys.push(grid.key(x, y));
+    }
+  }
+  return keys;
+}
+
+/** Tiles the mouse sees: a disc of radius mouseViewRange, line of sight required. */
+function mouseVisibleKeys(grid, mouse, params) {
+  const reach = Math.ceil(params.mouseViewRange);
+  const range2 = params.mouseViewRange * params.mouseViewRange;
+  const keys = [];
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const x = mouse.x + dx;
+      const y = mouse.y + dy;
+      if (!grid.inBounds(x, y) || dx * dx + dy * dy > range2) continue;
+      if (hasLineOfSight(grid, mouse.x, mouse.y, x, y)) keys.push(grid.key(x, y));
+    }
+  }
+  return keys;
+}
+
+// ---------------------------------------------------------------- actions
+
+/**
+ * Turns whatever a bot returned into a clean action. Unknown `move` -> invalid (the caller
+ * plays STAY). Optional fields of the wrong type or for the other role are ignored.
+ * @returns {{ valid: boolean, action: object, debug: string | null, debugTiles: number[][] | null }}
+ */
+function normalizeAction(raw, role, rules) {
+  if (typeof raw === 'string') {
+    return MOVES.includes(raw)
+      ? { valid: true, action: { move: raw }, debug: null, debugTiles: null }
+      : { valid: false, action: STAY, debug: null, debugTiles: null };
+  }
+  if (!raw || typeof raw !== 'object' || !MOVES.includes(raw.move)) {
+    return { valid: false, action: STAY, debug: null, debugTiles: null };
+  }
+  const action = { move: raw.move };
+  if (role === 'cat') {
+    if (raw.sprint === true) action.sprint = true;
+    if (DIR_NAMES.includes(raw.look)) action.look = raw.look;
+  } else {
+    if (Number.isInteger(raw.tunnel)) action.tunnel = raw.tunnel;
+    if (raw.drop === true) action.drop = true;
+  }
+  const debug = typeof raw.debug === 'string' ? raw.debug.slice(0, rules.debugMaxChars) : null;
+  const debugTiles = Array.isArray(raw.debugTiles)
+    ? raw.debugTiles
+      .filter((t) => Array.isArray(t) && t.length >= 2 && t.slice(0, 3).every(Number.isFinite))
+      .slice(0, rules.debugMaxTiles)
+      .map((t) => t.slice(0, 3))
+    : null;
+  return { valid: true, action, debug, debugTiles };
+}
+
+function describeError(err) {
+  if (err && typeof err.message === 'string') return err.message;
+  try { return String(err); } catch { return 'unprintable error'; }
+}
+
+// ---------------------------------------------------------------- the leg
+
+class Leg {
+  constructor({ map, params, catCreate, mouseCreate, seed = 1, maxTurns, rules, start, record = true }) {
+    this.rules = { ...DEFAULT_RULES, ...rules };
+    if (maxTurns !== undefined) this.rules.maxTurns = maxTurns;
+    this.map = map;
+    this.params = params;
+    this.grid = new Grid(map);
+    this.rng = createRng(hashSeed('engine', seed));
+    this.record = record;
+    this.tunnelTurns = tunnelDurations(map.holes, params.tunnelTurnsPerTile);
+    this.cheeseTiles = this.listCheeseTiles();
+
+    this.turn = 0;
+    this.score = { cat: 0, mouse: 0 };
+    this.stats = {
+      catches: 0, deliveries: 0, hidingTax: 0, pickups: 0, drops: 0,
+      catMs: 0, mouseMs: 0,
+      errors: { cat: 0, mouse: 0 }, timeouts: { cat: 0, mouse: 0 }, invalid: { cat: 0, mouse: 0 },
+      outOfTime: { cat: false, mouse: false },
+      errorMessages: [],
+    };
+    this.turns = [];
+    this.pendingEvents = [];
+    this.cheese = []; // [{ x, y }] lying on the floor
+    this.cheeseDue = []; // turn numbers at which a new cheese appears
+    this.scentTurn = new Int32Array(map.width * map.height).fill(NO_SCENT);
+
+    this.placeAnimals(start || {});
+    if (start && start.cheese) this.cheese = start.cheese.map(([x, y]) => ({ x, y }));
+    else for (let i = 0; i < params.cheeseCount; i++) this.spawnCheese();
+
+    this.catSeat = this.createSeat('cat', catCreate);
+    this.mouseSeat = this.createSeat('mouse', mouseCreate);
+  }
+
+  // ---- setup
+
+  /**
+   * ASSUMPTION: the mouse starts inside a random hole; the cat starts on a random floor tile
+   * among the farthest quarter (by walking distance) from that hole's entrance, facing N.
+   * `start` overrides either, for tests: { cat: { x, y, facing? }, mouse: { hole } | { x, y } }.
+   */
+  placeAnimals(start) {
+    const { holes } = this.map;
+    let mx;
+    let my;
+    if (start.mouse && start.mouse.x !== undefined) ({ x: mx, y: my } = start.mouse);
+    else {
+      const hole = holes[start.mouse && start.mouse.hole !== undefined ? start.mouse.hole : this.rng.int(0, holes.length - 1)];
+      mx = hole.x;
+      my = hole.y;
+    }
+    this.mouse = {
+      x: mx, y: my, carrying: false, inHole: this.grid.holeAt(mx, my), tunneling: null,
+      heavy: false, noPickKey: -1, hiddenTurns: 0,
+    };
+
+    let cat = start.cat;
+    if (!cat) {
+      const from = this.mouse.inHole !== null ? holes[this.mouse.inHole].entrance : this.mouse;
+      const dist = bfsDistances(this.grid, from.x, from.y, (x, y) => this.grid.isFloor(x, y));
+      const reachable = this.cheeseTiles.filter((k) => dist[k] > 0).sort((a, b) => dist[b] - dist[a]);
+      const k = reachable[this.rng.int(0, Math.max(0, Math.floor(reachable.length / 4) - 1))];
+      cat = { x: k % this.map.width, y: Math.floor(k / this.map.width) };
+    }
+    this.cat = { x: cat.x, y: cat.y, facing: cat.facing || 'N', stamina: this.params.staminaMax, sprinted: false };
+  }
+
+  /** Floor and table tiles that are not hole entrances: where cheese (and the cat) may appear. */
+  listCheeseTiles() {
+    const entrances = new Set(this.map.holes.map((h) => this.grid.key(h.entrance.x, h.entrance.y)));
+    const keys = [];
+    for (let y = 0; y < this.map.height; y++) {
+      for (let x = 0; x < this.map.width; x++) {
+        const k = this.grid.key(x, y);
+        if (this.grid.isFloor(x, y) && !entrances.has(k)) keys.push(k);
+      }
+    }
+    return keys;
+  }
+
+  createSeat(role, create) {
+    const seat = { role, act: null, usedMs: 0, initError: null };
+    const setup = {
+      role,
+      map: JSON.parse(JSON.stringify(this.map)), // bots get their own copy
+      rules: { ...this.rules },
+    };
+    const t0 = now();
+    try {
+      const act = create(setup);
+      if (typeof act === 'function') seat.act = act;
+      else seat.initError = 'createBot did not return a function';
+    } catch (err) {
+      seat.initError = describeError(err);
+    }
+    const ms = now() - t0;
+    if (!seat.initError && ms > this.rules.initTimeMs) seat.initError = `createBot took ${ms.toFixed(0)} ms`;
+    if (seat.initError) {
+      seat.act = null;
+      this.stats.errors[role]++;
+      this.stats.errorMessages.push(`${role} createBot: ${seat.initError}`);
+    }
+    return seat;
+  }
+
+  // ---- main loop
+
+  run() {
+    while (this.turn < this.rules.maxTurns) this.playTurn();
+    this.stats.turnsPlayed = this.turn;
+    return { score: { ...this.score }, stats: this.stats, turns: this.turns };
+  }
+
+  playTurn() {
+    this.turn++;
+    const mouse = this.mouse;
+    mouse.heavy = mouse.carrying && this.rng.chance(this.params.heavyChance);
+    const events = this.pendingEvents;
+    this.pendingEvents = [];
+
+    const catView = this.observeCat(events);
+    const mouseView = this.observeMouse(events);
+    const catCall = this.callBot(this.catSeat, catView.obs);
+    const mouseCall = this.callBot(this.mouseSeat, mouseView.obs);
+
+    const heavy = mouse.heavy;
+    const newEvents = this.resolve(catCall.action, mouseCall.action);
+    this.pendingEvents = newEvents;
+
+    if (this.record) {
+      this.turns.push({
+        turn: this.turn,
+        cat: { x: this.cat.x, y: this.cat.y, facing: this.cat.facing, stamina: round2(this.cat.stamina) },
+        mouse: {
+          x: mouse.x, y: mouse.y, carrying: mouse.carrying, inHole: mouse.inHole,
+          tunneling: mouse.tunneling && { ...mouse.tunneling },
+        },
+        cheese: this.cheese.map((c) => [c.x, c.y]),
+        score: { ...this.score },
+        events: newEvents,
+        catAction: catCall.action, mouseAction: mouseCall.action,
+        catStatus: catCall.status, mouseStatus: mouseCall.status,
+        catError: catCall.error, mouseError: mouseCall.error,
+        catDebug: catCall.debug, mouseDebug: mouseCall.debug,
+        catDebugTiles: catCall.debugTiles, mouseDebugTiles: mouseCall.debugTiles,
+        catLogs: catCall.logs, mouseLogs: mouseCall.logs,
+        catSawMouse: catView.sawMouse, mouseSawCat: mouseView.sawCat,
+        bell: mouseView.obs.bell, heavy,
+      });
+    }
+  }
+
+  /**
+   * Calls a bot with a time budget. Exceptions, timeouts, an exhausted game budget and
+   * invalid actions all become STAY.
+   */
+  callBot(seat, obs) {
+    const result = { action: STAY, status: 'ok', error: null, debug: null, debugTiles: null, logs: null };
+    if (!seat.act) return { ...result, status: 'noBot' };
+    if (this.stats.outOfTime[seat.role]) return { ...result, status: 'outOfTime' };
+
+    let raw;
+    let thrown = null;
+    const t0 = now();
+    try {
+      raw = seat.act(obs);
+    } catch (err) {
+      thrown = err;
+    }
+    const ms = now() - t0;
+    seat.usedMs += ms;
+    this.stats[`${seat.role}Ms`] += ms;
+    if (typeof seat.act.drainLogs === 'function') {
+      const logs = seat.act.drainLogs();
+      if (logs.length) result.logs = logs;
+    }
+
+    if (thrown && thrown.code === TIMEOUT_CODE) return this.timeout(seat, result);
+    if (thrown) {
+      this.stats.errors[seat.role]++;
+      const error = describeError(thrown);
+      if (this.stats.errorMessages.length < 20) this.stats.errorMessages.push(`${seat.role} turn ${this.turn}: ${error}`);
+      return { ...result, status: 'error', error };
+    }
+    if (ms > this.rules.botTimeMs) return this.timeout(seat, result);
+    if (seat.usedMs > this.rules.gameTimeMs) {
+      this.stats.outOfTime[seat.role] = true;
+      return { ...result, status: 'outOfTime' };
+    }
+
+    const parsed = normalizeAction(raw, seat.role, this.rules);
+    if (!parsed.valid) this.stats.invalid[seat.role]++;
+    return {
+      ...result,
+      action: parsed.action,
+      status: parsed.valid ? 'ok' : 'invalid',
+      debug: parsed.debug,
+      debugTiles: parsed.debugTiles,
+    };
+  }
+
+  timeout(seat, result) {
+    this.stats.timeouts[seat.role]++;
+    if (seat.usedMs > this.rules.gameTimeMs) this.stats.outOfTime[seat.role] = true;
+    return { ...result, status: 'timeout' };
+  }
+
+  // ---- observations
+
+  isHidden() {
+    return this.mouse.inHole !== null || this.mouse.tunneling !== null;
+  }
+
+  keysToTiles(keys) {
+    const w = this.map.width;
+    return keys.map((k) => [k % w, Math.floor(k / w)]);
+  }
+
+  commonObs(role) {
+    return {
+      turn: this.turn,
+      maxTurns: this.rules.maxTurns,
+      role,
+      score: { ...this.score },
+    };
+  }
+
+  observeCat(events) {
+    const { cat, mouse, grid, params } = this;
+    const visibleKeys = catVisibleKeys(grid, cat, params);
+
+    // ASSUMPTION: a visible mouse on a table is spotted with tableSpotChance, rolled every turn.
+    let seen = null;
+    if (!this.isHidden() && visibleKeys.includes(grid.key(mouse.x, mouse.y))) {
+      const onTable = grid.tile(mouse.x, mouse.y) === 'T';
+      if (!onTable || this.rng.chance(params.tableSpotChance)) {
+        seen = { x: mouse.x, y: mouse.y, carrying: mouse.carrying };
+      }
+    }
+
+    const obs = {
+      ...this.commonObs('cat'),
+      you: { x: cat.x, y: cat.y, facing: cat.facing, stamina: round2(cat.stamina) },
+      mouse: seen,
+      visible: this.keysToTiles(visibleKeys),
+      scent: this.smell(),
+      cheese: this.cheese.map((c) => [c.x, c.y]),
+      events: events.map((e) => ({ ...e })),
+    };
+    return { obs, sawMouse: seen !== null };
+  }
+
+  /**
+   * ASSUMPTION: scent strength = 1 - age * scentDecay (linear), age 0 = the mouse ended last
+   * turn there. Reported for tiles within smellRange of the cat, walls don't block smell.
+   */
+  smell() {
+    const { cat, grid, params } = this;
+    const reach = Math.floor(params.smellRange);
+    const range2 = params.smellRange * params.smellRange;
+    const scent = [];
+    for (let dy = -reach; dy <= reach; dy++) {
+      for (let dx = -reach; dx <= reach; dx++) {
+        const x = cat.x + dx;
+        const y = cat.y + dy;
+        if (!grid.inBounds(x, y) || dx * dx + dy * dy > range2) continue;
+        const left = this.scentTurn[grid.key(x, y)];
+        if (left === NO_SCENT) continue;
+        const strength = round2(1 - (this.turn - 1 - left) * params.scentDecay);
+        if (strength > 0) scent.push([x, y, strength]);
+      }
+    }
+    return scent;
+  }
+
+  observeMouse(events) {
+    const { cat, mouse, grid, params } = this;
+    const tunneling = mouse.tunneling !== null;
+    const visibleKeys = tunneling ? [] : mouseVisibleKeys(grid, mouse, params);
+    const sawCat = !tunneling && visibleKeys.includes(grid.key(cat.x, cat.y));
+
+    // ASSUMPTION: bell = Euclidean distance + uniform noise, heard up to bellRange
+    // (+ sprintBellBonus right after a sprint); silent while tunneling, audible inside holes.
+    let bell = null;
+    if (!tunneling) {
+      const distance = Math.hypot(cat.x - mouse.x, cat.y - mouse.y);
+      const range = params.bellRange + (cat.sprinted ? params.sprintBellBonus : 0);
+      if (distance <= range) {
+        bell = round1(Math.max(0, distance + this.rng.float(-params.bellNoise, params.bellNoise)));
+      }
+    }
+
+    const obs = {
+      ...this.commonObs('mouse'),
+      you: {
+        x: mouse.x,
+        y: mouse.y,
+        carrying: mouse.carrying,
+        inHole: mouse.inHole,
+        tunneling: mouse.tunneling && { ...mouse.tunneling },
+        heavy: mouse.heavy,
+      },
+      cat: sawCat ? { x: cat.x, y: cat.y, facing: cat.facing, stamina: round2(cat.stamina) } : null,
+      bell,
+      bellLoud: cat.sprinted && bell !== null,
+      visible: this.keysToTiles(visibleKeys),
+      cheese: this.cheese.map((c) => [c.x, c.y]),
+      events: events.map((e) => ({ ...e })),
+    };
+    return { obs, sawCat };
+  }
+
+  // ---- resolution
+
+  resolve(catAction, mouseAction) {
+    const events = [];
+    const catPath = this.moveCat(catAction);
+    const mouseFrom = { x: this.mouse.x, y: this.mouse.y };
+    const enteredHole = this.moveMouse(mouseAction, events);
+    this.leaveScent();
+
+    const caught = this.isCaught(catPath, mouseFrom);
+    if (caught) this.catchMouse(events);
+    else if (enteredHole !== null && this.mouse.carrying) this.deliver(enteredHole, events);
+    else this.tryPickup(events);
+
+    this.chargeHidingTax(caught, events);
+    this.spawnDueCheese(events);
+    return events;
+  }
+
+  /**
+   * Moves the cat and returns every tile it stood on this turn, starting tile first.
+   * ASSUMPTIONS: facing follows the requested move even into a wall; `look` is applied last.
+   * A sprint needs stamina >= sprintCost, is charged once the first step succeeds, and stops
+   * early at a wall. Without enough stamina it is a normal 1-tile move.
+   */
+  moveCat(action) {
+    const { cat, grid, params } = this;
+    const path = [{ x: cat.x, y: cat.y }];
+    let sprinted = false;
+    if (action.move !== 'STAY') {
+      const { dx, dy } = DIRS[action.move];
+      cat.facing = action.move;
+      const sprint = action.sprint === true && cat.stamina >= params.sprintCost;
+      for (let step = 0; step < (sprint ? 2 : 1); step++) {
+        if (!grid.isFloor(cat.x + dx, cat.y + dy)) break;
+        cat.x += dx;
+        cat.y += dy;
+        path.push({ x: cat.x, y: cat.y });
+      }
+      if (sprint && path.length > 1) {
+        cat.stamina -= params.sprintCost;
+        sprinted = true;
+      }
+    }
+    if (action.look) cat.facing = action.look;
+    if (!sprinted) cat.stamina = Math.min(params.staminaMax, cat.stamina + params.staminaRegen);
+    cat.sprinted = sprinted;
+    return path;
+  }
+
+  /**
+   * Moves the mouse (or advances its tunnel trip). Returns the hole number it walked into
+   * this turn, or null.
+   */
+  moveMouse(action, events) {
+    const { mouse, grid, map } = this;
+
+    if (mouse.tunneling) {
+      mouse.tunneling.turnsLeft--;
+      if (mouse.tunneling.turnsLeft <= 0) {
+        const to = mouse.tunneling.to;
+        mouse.x = map.holes[to].x;
+        mouse.y = map.holes[to].y;
+        mouse.inHole = to;
+        mouse.tunneling = null;
+      }
+      return null;
+    }
+
+    const wantsTunnel = action.tunnel !== undefined && mouse.inHole !== null
+      && action.tunnel >= 0 && action.tunnel < map.holes.length && action.tunnel !== mouse.inHole;
+    if (wantsTunnel) {
+      // ASSUMPTION: the mouse keeps the departure hole's x,y until it arrives.
+      mouse.tunneling = { to: action.tunnel, turnsLeft: this.tunnelTurns[mouse.inHole][action.tunnel] };
+      mouse.inHole = null;
+      return null;
+    }
+
+    // ASSUMPTION: a valid drop uses the whole turn (any move is ignored); a drop that is not
+    // allowed (not carrying, in a hole, cheese already on the tile) is ignored and the move happens.
+    const canDrop = mouse.carrying && mouse.inHole === null && this.cheeseIndexAt(mouse.x, mouse.y) === -1;
+    if (action.drop && canDrop) {
+      mouse.carrying = false;
+      this.cheese.push({ x: mouse.x, y: mouse.y });
+      mouse.noPickKey = grid.key(mouse.x, mouse.y);
+      this.stats.drops++;
+      events.push({ type: 'dropped', x: mouse.x, y: mouse.y });
+      return null;
+    }
+
+    if (action.move === 'STAY' || mouse.heavy) return null;
+    const { dx, dy } = DIRS[action.move];
+    if (!grid.isMouseWalkable(mouse.x + dx, mouse.y + dy)) return null;
+    mouse.x += dx;
+    mouse.y += dy;
+    mouse.noPickKey = -1; // stepped off the drop tile: it may pick that cheese up again later
+    mouse.inHole = grid.holeAt(mouse.x, mouse.y);
+    return mouse.inHole;
+  }
+
+  leaveScent() {
+    if (!this.isHidden()) this.scentTurn[this.grid.key(this.mouse.x, this.mouse.y)] = this.turn;
+  }
+
+  /** Same tile at the end, or the two swapped tiles. A sprint counts both tiles it crosses. */
+  isCaught(catPath, mouseFrom) {
+    if (this.isHidden()) return false;
+    const { mouse } = this;
+    const same = (a, b) => a.x === b.x && a.y === b.y;
+    const catTiles = catPath.length > 1 ? catPath.slice(1) : catPath;
+    if (catTiles.some((t) => same(t, mouse))) return true;
+    for (let i = 0; i + 1 < catPath.length; i++) {
+      if (same(catPath[i], mouse) && same(catPath[i + 1], mouseFrom)) return true;
+    }
+    return false;
+  }
+
+  /** ASSUMPTION: the mouse respawns in a uniformly random hole; it is not taxed that turn. */
+  catchMouse(events) {
+    const { mouse, map } = this;
+    const at = { x: mouse.x, y: mouse.y };
+    if (mouse.carrying) {
+      mouse.carrying = false;
+      this.cheeseDue.push(this.turn + this.params.cheeseRespawnDelay);
+    }
+    const hole = this.rng.int(0, map.holes.length - 1);
+    Object.assign(mouse, { x: map.holes[hole].x, y: map.holes[hole].y, inHole: hole, tunneling: null, noPickKey: -1 });
+    this.score.cat += this.rules.catchPoints;
+    this.stats.catches++;
+    events.push({ type: 'caught', x: at.x, y: at.y, respawnHole: hole });
+  }
+
+  deliver(hole, events) {
+    this.mouse.carrying = false;
+    this.score.mouse += this.rules.cheesePoints;
+    this.stats.deliveries++;
+    this.cheeseDue.push(this.turn + this.params.cheeseRespawnDelay);
+    events.push({ type: 'delivered', hole });
+  }
+
+  tryPickup(events) {
+    const { mouse, grid } = this;
+    if (mouse.carrying || this.isHidden() || grid.key(mouse.x, mouse.y) === mouse.noPickKey) return;
+    const i = this.cheeseIndexAt(mouse.x, mouse.y);
+    if (i === -1) return;
+    this.cheese.splice(i, 1);
+    mouse.carrying = true;
+    this.stats.pickups++;
+    events.push({ type: 'pickup', x: mouse.x, y: mouse.y });
+  }
+
+  cheeseIndexAt(x, y) {
+    return this.cheese.findIndex((c) => c.x === x && c.y === y);
+  }
+
+  /** Every hidingTaxEvery turns spent in holes or tunnels (in total) gives the cat a point. */
+  chargeHidingTax(caught, events) {
+    if (caught || !this.isHidden()) return;
+    this.mouse.hiddenTurns++;
+    if (this.mouse.hiddenTurns % this.rules.hidingTaxEvery === 0) {
+      this.score.cat += 1;
+      this.stats.hidingTax++;
+      events.push({ type: 'hidingTax' });
+    }
+  }
+
+  spawnDueCheese(events) {
+    const due = this.cheeseDue.filter((t) => t <= this.turn);
+    this.cheeseDue = this.cheeseDue.filter((t) => t > this.turn);
+    for (let i = 0; i < due.length; i++) {
+      if (this.spawnCheese()) events.push({ type: 'cheeseSpawned' });
+    }
+  }
+
+  /**
+   * ASSUMPTION: new cheese appears on a random floor/table tile that is not a hole entrance,
+   * not under the cat or the mouse and not already holding cheese.
+   */
+  spawnCheese() {
+    const { grid, cat, mouse } = this;
+    const taken = new Set(this.cheese.map((c) => grid.key(c.x, c.y)));
+    taken.add(grid.key(cat.x, cat.y));
+    taken.add(grid.key(mouse.x, mouse.y));
+    const free = this.cheeseTiles.filter((k) => !taken.has(k));
+    if (free.length === 0) return false;
+    const k = this.rng.pick(free);
+    this.cheese.push({ x: k % this.map.width, y: Math.floor(k / this.map.width) });
+    return true;
+  }
+}
+
+/** Tunnel trip length between every pair of holes: ceil(Euclidean distance * turnsPerTile), at least 1. */
+function tunnelDurations(holes, turnsPerTile) {
+  return holes.map((a) => holes.map((b) => Math.max(1, Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) * turnsPerTile))));
+}
+
+/**
+ * Plays one leg.
+ * @param {{ map: object, params: object, catCreate: Function, mouseCreate: Function, seed?: number,
+ *           maxTurns?: number, rules?: object, start?: object, record?: boolean }} options
+ * @returns {{ score: { cat: number, mouse: number }, stats: object, turns: object[] }}
+ */
+function runLeg(options) {
+  return new Leg(options).run();
+}
+
+module.exports = {
+  DEFAULT_RULES, runLeg, Leg, normalizeAction, catVisibleKeys, mouseVisibleKeys, tunnelDurations,
+};
