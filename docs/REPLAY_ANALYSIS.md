@@ -56,3 +56,46 @@ entrances instead of chasing belief peaks.
 ## Opponent models to add to the sim
 - `camper`: cat that parks on a central tile and alternates look directions (Timothy's cat).
 - `juker`: mouse that stays near the cat and picks the move maximizing distance from the cat's reach, with pickup/drop baiting (Agustin's mouse).
+
+---
+
+# Live round 2: 32 house pairs, v1 and v2 (2026-11-25)
+
+All logs in `replays/live/` (`<house>-<cat>-vs-<mouse>.jsonl`). The version is identified from the mouse debug text:
+v2 prints `(risk x)`, v1 prints `(slack x)`. Pair = both legs on one house.
+
+| Version | Pairs | Pairs won | Mouse: us-them | Delivered | Caught | Hidden turns | Cat: us-them | Our catches | Rival deliveries |
+|---|---|---|---|---|---|---|---|---|---|
+| v1 | 12 | 1 | 9.3-20.0 | 3.1 | 0.5 | 285 | 10.1-21.8 | 1.1 | 7.3 |
+| v2 | 19 | 5 | **16.1-15.8** | 5.4 | 1.8 | 160 | 11.9-22.4 | 1.6 | 7.5 |
+
+v2 fixed the mouse (−10.7 → +0.3 per game). **The cat is now the whole deficit: about −10.5 per game in both versions.**
+
+## 1. The meta is camping, and our cat doesn't camp
+The rival cats that score best sit still 73-98% of turns on a central tile and rotate `look`
+(Timothy, Imanol-Meowtel, APaggiHitta, Agustin-Meowtel on pantry). They shut most mice out completely
+(24-26 to 0 from hiding tax alone), because mice are timid. Our cat stays still only 15-25% of turns, visits 100-180 tiles,
+and lets the rival deliver 7.5 cheeses per game. Our two 26-0 wins as cat came against broken mice
+(veraguillen's bot crashed every turn; NDanielGutierrez's mouse hid 392 turns).
+- Try a camping cat: pick the tile that best covers cheese and hole entrances with the vision cone, rotate `look`,
+  pounce on a mouse it sees in reach, and go back to the post. Combine it with C1 (cut off carriers).
+- Measure it against bold mice too (greedy, juker, and our own v2 mouse) so it doesn't concede to them.
+
+## 2. Mouse vs campers is still a 0-25 loss (Imanol-Meowtel, cottage, v2)
+The cat never left 11,5 and rotated look E/S/W/N for 400 turns. Our mouse logged `risk 0.83-1.00` the whole game,
+and the 15-turn cap only made it **tunnel to another hole**. Tunnelling also counts as hidden, so it paid 25 tax and scored 0.
+- When the 15-turn cap fires, leave for a cheese. Don't tunnel.
+- Locate a stationary cat: if the bell never changes beyond noise between turns, the cat hasn't moved.
+  Intersect the bell rings heard from different holes (M2 was rejected against the sim `camper`, but real campers rotate 4 ways and never move:
+  re-test M2 with a camper that matches them).
+- Plan around the cone: a camper sees only `catVisionRange` in the direction it's facing, so cheese behind walls or out of that range is safe.
+
+## 3. Out of time on a mansion (v2 mouse vs veraguillen)
+Turns 398-400: `out of time: your bot used its 5 seconds for this game`. The rival cat crashed every turn and stood still
+(never seen, never heard). Mansions are 41x31 or so. Add a game-budget guard that tracks cumulative ms and switches to a cheap mode
+past ~3.5 s, and reproduce it with `idle` as the cat on mansion houses.
+
+## 4. Other measurements
+- `catStaminaMax` reached **40** (cottage vs Imanol); the sim range 20-32 is too narrow.
+- Drop thrashing: 31 drops vs joserodrim2 and 17 vs V33RO in one game. Check for pick-up/drop loops.
+- House kinds seen live: cottage, kitchen, pantry, mansion, ranch.
