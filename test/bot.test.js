@@ -118,6 +118,19 @@ test('mouse drops the cheese when only a light mouse wins the race to the hole',
   assert.equal(moveOf(action), 'STAY');
 });
 
+test('mouse carrying drops the cheese when a seen cat is close to its way home', () => {
+  // Cat at (3,2), right next to our way up to the hole at (4,0). A carrier cannot dodge it.
+  const action = mouseBot()(mouseObs({ cat: { x: 3, y: 2, facing: 'S', stamina: 10 }, bell: 2 }, { x: 4, y: 4, carrying: true }));
+  assert.equal(action.drop, true, action.debug);
+});
+
+test('mouse carrying drops the cheese on a heavy turn when the way home is unsafe', () => {
+  // Cat 3 steps from the entrance, we are 4 away and carrying: unsafe even light. We cannot move
+  // this turn anyway, so the drop costs nothing.
+  const action = mouseBot()(mouseObs({ cat: { x: 1, y: 1, facing: 'E', stamina: 10 }, bell: 5 }, { x: 4, y: 5, carrying: true, heavy: true }));
+  assert.equal(action.drop, true, action.debug);
+});
+
 test('mouse waits in its hole while the cat is at the door', () => {
   const action = mouseBot()(mouseObs(
     { cat: { x: 4, y: 2, facing: 'N', stamina: 10 }, bell: 2, cheese: [[6, 5]] },

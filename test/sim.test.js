@@ -337,7 +337,9 @@ test('observations match the RULES.md types on random houses', () => {
   const seenEvents = new Set();
   const checking = (inner, check) => (setup) => {
     assert.deepEqual(keys(setup), ['map', 'role', 'rules']);
-    assert.deepEqual(keys(setup.rules), keys(DEFAULT_RULES));
+    // Like the real site: the public rules plus this house's size, view ranges and cat stamina.
+    const houseRules = ['width', 'height', 'catVisionRange', 'mouseVisionRange', 'catStaminaMax'];
+    assert.deepEqual(keys(setup.rules), [...keys(DEFAULT_RULES), ...houseRules].sort());
     const act = inner(setup);
     return (obs) => {
       check(obs);
@@ -482,5 +484,6 @@ test('arena: plays both legs and reports W/D/L', () => {
   });
   assert.equal(s.wins + s.draws + s.losses, 3);
   assert.ok(s.diff.mean > 0, 'greedy beats idle');
-  assert.equal(s.sideB.catches, 0, 'idle cat never catches');
+  // (An idle cat may still catch a greedy mouse that walks into it, so we don't assert 0 catches.)
+  assert.equal(s.sideB.deliveries, 0, 'idle mouse never leaves its hole, so never delivers');
 });
