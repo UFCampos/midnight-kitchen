@@ -27,4 +27,5 @@ when working in parallel with other agents.
 ## Workflow
 - `npm test` must pass before committing. `npm run check` mimics the site's upload check.
 - Every bot version that gets uploaded gets an entry in `CHANGELOG.md` with measured evidence.
+- The one-line changelog typed into the meow.tel upload form is cut at ~200 characters: keep it under 180.
 - Experiments (what was tried, result, kept or not) go in `docs/EXPERIMENTS.md`.
