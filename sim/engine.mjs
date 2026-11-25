@@ -1,16 +1,21 @@
-'use strict';
 // Game engine: plays one leg (one cat bot vs one mouse bot on one house) by the rules in
 // docs/RULES.md. Rule details the official page leaves open are documented in
 // docs/SIM_ASSUMPTIONS.md; comments marked "ASSUMPTION" point at them.
 //
+// This is the single source of truth for the rules: the CLI (sim/arena.js, via require) and
+// the web simulator (web/, via import) both run this file unchanged.
+//
 // One turn:
-//   1. roll `heavy` for a carrying mouse, hand out last turn's events
-//   2. build both observations from the same state, call both bots (timed)
-//   3. resolve: cat moves, mouse moves, then catch / delivery / pickup, scent,
-//      hiding tax, cheese respawn. Events produced here reach both bots next turn.
+//   1. beginTurn: roll `heavy` for a carrying mouse, hand out last turn's events, build both
+//      observations from the same state
+//   2. the caller asks both bots for an action: synchronously (runLeg, node:vm bots) or
+//      asynchronously (runLegAsync, e.g. Web Workers); each answer is a BotReply
+//   3. endTurn: judge both replies (errors, timeouts, time budget, invalid actions -> STAY),
+//      then resolve: cat moves, mouse moves, catch / delivery / pickup, scent, hiding tax,
+//      cheese respawn. Events produced here reach both bots next turn.
 
-const { createRng, hashSeed } = require('./rng');
-const { DIR_NAMES, DIRS, Grid, hasLineOfSight, bfsDistances } = require('./grid');
+import { createRng, hashSeed } from './rng.mjs';
+import { DIR_NAMES, DIRS, Grid, hasLineOfSight, bfsDistances } from './grid.mjs';
 
 /** Public rules, as handed to the bots in setup.rules. Numbers not given by RULES.md are guesses. */
 const DEFAULT_RULES = Object.freeze({
@@ -76,6 +81,39 @@ function mouseVisibleKeys(grid, mouse, params) {
     }
   }
   return keys;
+}
+
+// ---------------------------------------------------------------- scent
+
+/**
+ * Strength of a scent mark at the start of `turn`, for a mouse that ended turn `leftOn` there.
+ * ASSUMPTION: linear, 1 - age * scentDecay, age 0 = the mouse ended last turn there. 2 decimals.
+ */
+function scentStrength(params, leftOn, turn) {
+  return round2(1 - (turn - 1 - leftOn) * params.scentDecay);
+}
+
+/**
+ * What the cat smells at the start of `turn`: [x, y, strength] for tiles within smellRange
+ * (Euclidean) whose mark is still above 0. ASSUMPTION: walls don't block smell.
+ * @param {Int32Array} scentTurn  per tile key, the last turn the mouse ended there (NO_SCENT if never)
+ */
+function smellAround(grid, cat, params, scentTurn, turn) {
+  const reach = Math.floor(params.smellRange);
+  const range2 = params.smellRange * params.smellRange;
+  const scent = [];
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const x = cat.x + dx;
+      const y = cat.y + dy;
+      if (!grid.inBounds(x, y) || dx * dx + dy * dy > range2) continue;
+      const leftOn = scentTurn[grid.key(x, y)];
+      if (leftOn === NO_SCENT) continue;
+      const strength = scentStrength(params, leftOn, turn);
+      if (strength > 0) scent.push([x, y, strength]);
+    }
+  }
+  return scent;
 }
 
 // ---------------------------------------------------------------- actions
@@ -150,8 +188,13 @@ class Leg {
     if (start && start.cheese) this.cheese = start.cheese.map(([x, y]) => ({ x, y }));
     else for (let i = 0; i < params.cheeseCount; i++) this.spawnCheese();
 
-    this.catSeat = this.createSeat('cat', catCreate);
-    this.mouseSeat = this.createSeat('mouse', mouseCreate);
+    // Where everything stood before turn 1, so a replay can show the starting position.
+    this.startState = this.snapshot();
+
+    this.catSeat = { role: 'cat', loaded: false, act: null, usedMs: 0, initError: null };
+    this.mouseSeat = { role: 'mouse', loaded: false, act: null, usedMs: 0, initError: null };
+    if (catCreate) this.createBot(this.catSeat, catCreate);
+    if (mouseCreate) this.createBot(this.mouseSeat, mouseCreate);
   }
 
   // ---- setup
@@ -200,50 +243,132 @@ class Leg {
     return keys;
   }
 
-  createSeat(role, create) {
-    const seat = { role, act: null, usedMs: 0, initError: null };
-    const setup = {
-      role,
-      map: JSON.parse(JSON.stringify(this.map)), // bots get their own copy
-      rules: { ...this.rules },
+  /** Positions and cheese right now (used for the replay's starting frame). */
+  snapshot() {
+    const { cat, mouse } = this;
+    return {
+      cat: { x: cat.x, y: cat.y, facing: cat.facing, stamina: round2(cat.stamina) },
+      mouse: { x: mouse.x, y: mouse.y, carrying: mouse.carrying, inHole: mouse.inHole, tunneling: null },
+      cheese: this.cheese.map((c) => [c.x, c.y]),
     };
+  }
+
+  /** What `createBot(setup)` receives. Every call returns a fresh copy the bot may mutate. */
+  setupFor(role) {
+    return { role, map: JSON.parse(JSON.stringify(this.map)), rules: { ...this.rules } };
+  }
+
+  /** Synchronous bots: calls createBot right here and times it. */
+  createBot(seat, create) {
+    const setup = this.setupFor(seat.role);
+    let act = null;
+    let error = null;
     const t0 = now();
     try {
-      const act = create(setup);
-      if (typeof act === 'function') seat.act = act;
-      else seat.initError = 'createBot did not return a function';
+      act = create(setup);
+      if (typeof act !== 'function') error = 'createBot did not return a function';
     } catch (err) {
-      seat.initError = describeError(err);
+      error = describeError(err);
     }
-    const ms = now() - t0;
-    if (!seat.initError && ms > this.rules.initTimeMs) seat.initError = `createBot took ${ms.toFixed(0)} ms`;
+    this.attachBot(seat, { ms: now() - t0, error }, act);
+  }
+
+  /**
+   * Records how a bot's createBot went: `{ ms, error }` (error is a string or null).
+   * A bot that failed or took longer than initTimeMs plays STAY all game.
+   * @param {Function} [act] the act function, for bots the engine calls itself (runLeg)
+   */
+  attachBot(seat, { ms, error }, act = null) {
+    seat.initError = error || (ms > this.rules.initTimeMs ? `createBot took ${ms.toFixed(0)} ms` : null);
+    seat.loaded = !seat.initError;
+    seat.act = seat.loaded ? act : null;
     if (seat.initError) {
-      seat.act = null;
-      this.stats.errors[role]++;
-      this.stats.errorMessages.push(`${role} createBot: ${seat.initError}`);
+      this.stats.errors[seat.role]++;
+      this.stats.errorMessages.push(`${seat.role} createBot: ${seat.initError}`);
     }
-    return seat;
   }
 
   // ---- main loop
 
-  run() {
-    while (this.turn < this.rules.maxTurns) this.playTurn();
-    this.stats.turnsPlayed = this.turn;
-    return { score: { ...this.score }, stats: this.stats, turns: this.turns };
+  isOver() {
+    return this.turn >= this.rules.maxTurns;
   }
 
-  playTurn() {
+  /** Plays the whole leg with synchronous bots (passed as catCreate / mouseCreate). */
+  run() {
+    while (!this.isOver()) {
+      const obs = this.beginTurn();
+      this.endTurn(this.callSync(this.catSeat, obs.cat), this.callSync(this.mouseSeat, obs.mouse));
+    }
+    return this.result();
+  }
+
+  result() {
+    this.stats.turnsPlayed = this.turn;
+    return { score: { ...this.score }, stats: this.stats, turns: this.turns, start: this.startState };
+  }
+
+  /**
+   * First half of a turn: rolls `heavy`, delivers last turn's events and builds both
+   * observations from the same state. Returns what each bot receives this turn.
+   * @returns {{ cat: object, mouse: object }}
+   */
+  beginTurn() {
     this.turn++;
     const mouse = this.mouse;
     mouse.heavy = mouse.carrying && this.rng.chance(this.params.heavyChance);
     const events = this.pendingEvents;
     this.pendingEvents = [];
+    this.catView = this.observeCat(events);
+    this.mouseView = this.observeMouse(events);
+    return { cat: this.catView.obs, mouse: this.mouseView.obs };
+  }
 
-    const catView = this.observeCat(events);
-    const mouseView = this.observeMouse(events);
-    const catCall = this.callBot(this.catSeat, catView.obs);
-    const mouseCall = this.callBot(this.mouseSeat, mouseView.obs);
+  /** Whether a bot is asked for an action this turn (not if it failed to load or ran out of time). */
+  wantsAction(seat) {
+    return seat.loaded && !this.stats.outOfTime[seat.role];
+  }
+
+  /**
+   * @typedef {Object} BotReply  what one act() call produced, however the bot was run
+   * @property {*} raw                 the value act returned (anything; validated in judge)
+   * @property {number} ms             how long the call took
+   * @property {string | null} error   message of the exception it threw, if any
+   * @property {boolean} [timedOut]    the call was interrupted for running too long
+   * @property {string[]} [logs]       console.log lines printed during the call
+   */
+
+  /** Calls a synchronous bot and wraps the outcome in a BotReply (null when it is not called). */
+  callSync(seat, obs) {
+    if (!this.wantsAction(seat)) return null;
+    let raw;
+    let thrown = null;
+    const t0 = now();
+    try {
+      raw = seat.act(obs);
+    } catch (err) {
+      thrown = err;
+    }
+    const ms = now() - t0;
+    const logs = typeof seat.act.drainLogs === 'function' ? seat.act.drainLogs() : [];
+    return {
+      raw,
+      ms,
+      logs,
+      timedOut: Boolean(thrown && thrown.code === TIMEOUT_CODE),
+      error: thrown ? describeError(thrown) : null,
+    };
+  }
+
+  /**
+   * Second half of a turn: judges both replies, resolves the moves and records the turn.
+   * @param {BotReply | null} catReply
+   * @param {BotReply | null} mouseReply
+   */
+  endTurn(catReply, mouseReply) {
+    const mouse = this.mouse;
+    const catCall = this.judge(this.catSeat, catReply);
+    const mouseCall = this.judge(this.mouseSeat, mouseReply);
 
     const heavy = mouse.heavy;
     const newEvents = this.resolve(catCall.action, mouseCall.action);
@@ -266,41 +391,30 @@ class Leg {
         catDebug: catCall.debug, mouseDebug: mouseCall.debug,
         catDebugTiles: catCall.debugTiles, mouseDebugTiles: mouseCall.debugTiles,
         catLogs: catCall.logs, mouseLogs: mouseCall.logs,
-        catSawMouse: catView.sawMouse, mouseSawCat: mouseView.sawCat,
-        bell: mouseView.obs.bell, heavy,
+        catSawMouse: this.catView.sawMouse, mouseSawCat: this.mouseView.sawCat,
+        bell: this.mouseView.obs.bell, bellLoud: this.mouseView.obs.bellLoud, heavy,
       });
     }
   }
 
   /**
-   * Calls a bot with a time budget. Exceptions, timeouts, an exhausted game budget and
-   * invalid actions all become STAY.
+   * Turns a bot's reply into the action played. Exceptions, timeouts, an exhausted game
+   * budget and invalid actions all become STAY.
+   * @param {BotReply | null} reply null when the bot was not called (see wantsAction)
    */
-  callBot(seat, obs) {
+  judge(seat, reply) {
     const result = { action: STAY, status: 'ok', error: null, debug: null, debugTiles: null, logs: null };
-    if (!seat.act) return { ...result, status: 'noBot' };
+    if (!seat.loaded) return { ...result, status: 'noBot' };
     if (this.stats.outOfTime[seat.role]) return { ...result, status: 'outOfTime' };
 
-    let raw;
-    let thrown = null;
-    const t0 = now();
-    try {
-      raw = seat.act(obs);
-    } catch (err) {
-      thrown = err;
-    }
-    const ms = now() - t0;
+    const { ms, error } = reply;
     seat.usedMs += ms;
     this.stats[`${seat.role}Ms`] += ms;
-    if (typeof seat.act.drainLogs === 'function') {
-      const logs = seat.act.drainLogs();
-      if (logs.length) result.logs = logs;
-    }
+    if (reply.logs && reply.logs.length) result.logs = reply.logs;
 
-    if (thrown && thrown.code === TIMEOUT_CODE) return this.timeout(seat, result);
-    if (thrown) {
+    if (reply.timedOut) return this.timeout(seat, result);
+    if (error) {
       this.stats.errors[seat.role]++;
-      const error = describeError(thrown);
       if (this.stats.errorMessages.length < 20) this.stats.errorMessages.push(`${seat.role} turn ${this.turn}: ${error}`);
       return { ...result, status: 'error', error };
     }
@@ -310,7 +424,7 @@ class Leg {
       return { ...result, status: 'outOfTime' };
     }
 
-    const parsed = normalizeAction(raw, seat.role, this.rules);
+    const parsed = normalizeAction(reply.raw, seat.role, this.rules);
     if (!parsed.valid) this.stats.invalid[seat.role]++;
     return {
       ...result,
@@ -372,27 +486,8 @@ class Leg {
     return { obs, sawMouse: seen !== null };
   }
 
-  /**
-   * ASSUMPTION: scent strength = 1 - age * scentDecay (linear), age 0 = the mouse ended last
-   * turn there. Reported for tiles within smellRange of the cat, walls don't block smell.
-   */
   smell() {
-    const { cat, grid, params } = this;
-    const reach = Math.floor(params.smellRange);
-    const range2 = params.smellRange * params.smellRange;
-    const scent = [];
-    for (let dy = -reach; dy <= reach; dy++) {
-      for (let dx = -reach; dx <= reach; dx++) {
-        const x = cat.x + dx;
-        const y = cat.y + dy;
-        if (!grid.inBounds(x, y) || dx * dx + dy * dy > range2) continue;
-        const left = this.scentTurn[grid.key(x, y)];
-        if (left === NO_SCENT) continue;
-        const strength = round2(1 - (this.turn - 1 - left) * params.scentDecay);
-        if (strength > 0) scent.push([x, y, strength]);
-      }
-    }
-    return scent;
+    return smellAround(this.grid, this.cat, this.params, this.scentTurn, this.turn);
   }
 
   observeMouse(events) {
@@ -629,15 +724,52 @@ function tunnelDurations(holes, turnsPerTile) {
 }
 
 /**
- * Plays one leg.
+ * Plays one leg with synchronous bots.
  * @param {{ map: object, params: object, catCreate: Function, mouseCreate: Function, seed?: number,
  *           maxTurns?: number, rules?: object, start?: object, record?: boolean }} options
- * @returns {{ score: { cat: number, mouse: number }, stats: object, turns: object[] }}
+ * @returns {{ score: { cat: number, mouse: number }, stats: object, turns: object[], start: object }}
  */
 function runLeg(options) {
   return new Leg(options).run();
 }
 
-module.exports = {
-  DEFAULT_RULES, runLeg, Leg, normalizeAction, catVisibleKeys, mouseVisibleKeys, tunnelDurations,
+/**
+ * @typedef {Object} AsyncBot  a bot that answers through promises (e.g. one running in a Web Worker)
+ * @property {(setup: object) => Promise<{ ms: number, error: string | null }>} init  runs createBot
+ * @property {(obs: object, budgetMs: number) => Promise<BotReply>} act
+ *   budgetMs = game time the bot has left. A bot that cannot be interrupted may be abandoned
+ *   once it runs past that: it then replies { timedOut: true, ms: <time waited> }.
+ */
+
+/**
+ * Plays one leg with asynchronous bots. Same rules, same random rolls and the same order of
+ * bookkeeping as runLeg, so the same bots and seeds give the same game.
+ * @param {object} options as runLeg, but catBot / mouseBot (AsyncBot) instead of the create functions
+ * @param {(turn: number, leg: Leg) => (void | Promise<void>)} [options.onTurn] called after every turn
+ */
+async function runLegAsync({ catBot, mouseBot, onTurn, ...options }) {
+  const leg = new Leg(options);
+  const [catInit, mouseInit] = await Promise.all([
+    catBot.init(leg.setupFor('cat')),
+    mouseBot.init(leg.setupFor('mouse')),
+  ]);
+  leg.attachBot(leg.catSeat, catInit);
+  leg.attachBot(leg.mouseSeat, mouseInit);
+
+  const ask = (bot, seat, obs) => (leg.wantsAction(seat) ? bot.act(obs, leg.rules.gameTimeMs - seat.usedMs) : null);
+  while (!leg.isOver()) {
+    const obs = leg.beginTurn();
+    const [catReply, mouseReply] = await Promise.all([
+      ask(catBot, leg.catSeat, obs.cat),
+      ask(mouseBot, leg.mouseSeat, obs.mouse),
+    ]);
+    leg.endTurn(catReply, mouseReply);
+    if (onTurn) await onTurn(leg.turn, leg);
+  }
+  return leg.result();
+}
+
+export {
+  DEFAULT_RULES, NO_SCENT, runLeg, runLegAsync, Leg, normalizeAction,
+  catVisibleKeys, mouseVisibleKeys, scentStrength, smellAround, tunnelDurations,
 };
