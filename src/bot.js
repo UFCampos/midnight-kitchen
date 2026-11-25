@@ -162,6 +162,10 @@ const COMMIT_RATIO = 0.6;        // ...where "much better" means the old target 
 const GUARD_SWITCH_RATIO = 0.8;  // switch guarded cheese only if the new one is 20% closer to the mouse (expected)
 const CHASE_SPRINT_DIST = 3;     // sprint after a visible mouse we cannot intercept only when this close
 const BELIEF_DEBUG_TILES = 10;   // how many top belief tiles to draw in the replay
+// A mouse carrying cheese walks to a hole, slowly (heavy turns). We know where it picked
+// the cheese up (event), so we can cut its way home instead of chasing a blurry belief.
+const CARRIER_SPEED_GUESS = 0.65; // tiles per turn of a carrying mouse (sim guess: 20-50% heavy turns)
+const CARRIER_GRACE_TURNS = 6;    // keep cutting this many turns past when it should have got home
 
 // ---- mouse tuning
 const DEFAULT_CAT_SPRINTS = 3;   // assume a fresh cat can sprint this many times until we learn the cost
@@ -179,6 +183,12 @@ const CONE_PENALTY = 2;          // extra cost for walking where a seen cat is l
 // Extra cost of a tile by "slack" = turns the cat needs to get there minus turns we need.
 // slack <= 0 means the cat can be there first: almost a wall. Then it fades quickly.
 const SLACK_PENALTIES = [30, 8, 3, 1]; // for slack <= 0, <= 1, <= 2, <= 3; 0 beyond
+// An unseen cat is somewhere in a set of tiles. We reason about a few spread-out
+// tiles of that set ("hypotheses") instead of only its worst tile: a route is
+// safe when few hypotheses could beat us on it. Measured in v1 games: the mouse
+// almost never got caught by a cat it had only heard, yet it hid from it a lot.
+const CAT_HYPOTHESES = 12;       // how many sample tiles summarise the cat-position set
+const RISK_SHARE_OK = 0.25;      // a route is safe if at most this share of the hypotheses can beat us on it
 
 // ============================================================================
 // 2. Grid and pathfinding utils
@@ -574,6 +584,7 @@ function createCatBrain(ctx) {
     target: -1,             // committed search target (avoids oscillating between two peaks)
     targetMode: '',
     targetSince: 0,
+    carrier: null,          // { from, turn }: where and when the mouse was last known to carry cheese
   };
 
   /** @param {CatObservation} obs @returns {ActionObject} */
@@ -684,11 +695,14 @@ function updateBelief(ctx, mem, obs, here) {
     b = diffuseBelief(g, pointBelief(g, at));
     mem.lastInfoTurn = obs.turn;
     if (ev.type === 'caught') mem.target = -1;
+    // Events describe the previous turn.
+    mem.carrier = ev.type === 'pickup' ? { from: at, turn: obs.turn - 1 } : null;
   }
 
   if (obs.mouse) {
     const at = tileIndex(g, obs.mouse.x, obs.mouse.y);
     if (at >= 0) {
+      mem.carrier = obs.mouse.carrying ? { from: at, turn: obs.turn } : null;
       mem.belief = pointBelief(g, at);
       mem.lastInfoTurn = obs.turn;
       return;
@@ -848,8 +862,43 @@ function scentTrail(g, scent, here) {
   return best;
 }
 
+/**
+ * The mouse picked up cheese out of our sight: it is now heading slowly to a hole.
+ * Guess it takes the shortest way to the nearest hole and go to the first tile of
+ * that way we can reach before it does. Too late for all of them: wait at the
+ * hole entrance (it has to come past us). Returns null when the guess is stale.
+ */
+function cutCarrierPlan(ctx, mem, obs, here) {
+  const g = ctx.grid;
+  const elapsed = obs.turn - mem.carrier.turn;
+  const way = walkDownhill(g, g.mouseAdj, ctx.holeDist, mem.carrier.from, 60).filter((t) => g.kind[t] !== HOLE);
+  if (way.length === 0 || elapsed > way.length / CARRIER_SPEED_GUESS + CARRIER_GRACE_TURNS) {
+    mem.carrier = null;
+    return null;
+  }
+  const catDist = distanceFrom(g, 'cat', here);
+  let target = way[way.length - 1];
+  for (let i = 0; i < way.length; i++) {
+    const mouseTurnsLeft = (i + 1) / CARRIER_SPEED_GUESS - elapsed;
+    if (catDist[way[i]] <= mouseTurnsLeft) { target = way[i]; break; }
+  }
+  return { target, way };
+}
+
 function catSearch(ctx, mem, obs, here) {
   const g = ctx.grid;
+  if (mem.carrier) {
+    const plan = cutCarrierPlan(ctx, mem, obs, here);
+    if (plan) {
+      mem.target = -1;
+      const why = `cutting off carrier at ${tileX(g, plan.target)},${tileY(g, plan.target)}`;
+      if (plan.target !== here) return moveToward(ctx, mem, obs, here, plan.target, why, false);
+      // On the spot: face the way the mouse comes from.
+      const idx = plan.way.indexOf(here);
+      const from = idx > 0 ? plan.way[idx - 1] : mem.carrier.from;
+      return { move: 'STAY', look: facingToward(g, here, from, obs.you.facing), debug: `${why}: waiting` };
+    }
+  }
   const trail = scentTrail(g, obs.scent, here);
   if (trail >= 0) {
     mem.target = -1;
@@ -1138,33 +1187,74 @@ function slackPenalty(slack) {
   return 0;
 }
 
+/** Up to `k` tiles spread evenly through `tiles` (which come sorted by index, i.e. row by row). */
+function spreadSample(tiles, k) {
+  if (tiles.length <= k) return tiles.slice();
+  const out = [];
+  for (let i = 0; i < k; i++) out.push(tiles[Math.floor(((i + 0.5) * tiles.length) / k)]);
+  return out;
+}
+
 /** Everything the mouse decisions need this turn: arrival times, slack, and the cheapest routes. */
 function buildMouseView(ctx, est, here, carrying, cat, riskTolerance) {
   const g = ctx.grid;
   const slow = slowFactor(est, carrying);
   const mouseDist = distanceFrom(g, 'mouse', here);
 
+  // One distance map per hypothesis (cached: the map never changes). A seen cat is one hypothesis.
+  const hypSteps = cat.quality === 'unknown'
+    ? []
+    : spreadSample(cat.tiles, CAT_HYPOTHESES).map((t) => distanceFrom(g, 'cat', t));
+  const catTimeAt = (k, t) => turnsToCover(hypSteps[k][t], cat.sprints);
+
+  // Worst case over the hypotheses: the earliest the cat could be on each tile.
   let catTime = null;
-  if (cat.quality !== 'unknown') {
-    const steps = bfs(g, g.catAdj, cat.tiles);
-    catTime = new Float64Array(g.size);
-    for (let i = 0; i < g.size; i++) catTime[i] = turnsToCover(steps[i], cat.sprints);
+  if (hypSteps.length > 0) {
+    catTime = new Float64Array(g.size).fill(FAR);
+    for (let k = 0; k < hypSteps.length; k++) {
+      for (let t = 0; t < g.size; t++) catTime[t] = Math.min(catTime[t], catTimeAt(k, t));
+    }
   }
 
   // Slack: turns the cat needs to reach a tile minus turns we need. Holes are always safe.
+  // `turns` defaults to our walking time from here.
+  const slackFor = (k, t, turns) => (g.kind[t] === HOLE ? Infinity : catTimeAt(k, t) - turns);
   const slackAt = (t) => (catTime === null || g.kind[t] === HOLE ? Infinity : catTime[t] - mouseDist[t] * slow);
-  const penaltyAt = (t) => slackPenalty(slackAt(t))
+  /** Average slack penalty over the hypotheses for being on tile t after `turns` turns. */
+  const expectedPenalty = (t, turns) => {
+    if (hypSteps.length === 0) return 0;
+    let sum = 0;
+    for (let k = 0; k < hypSteps.length; k++) sum += slackPenalty(slackFor(k, t, turns));
+    return sum / hypSteps.length;
+  };
+  const penaltyAt = (t) => expectedPenalty(t, mouseDist[t] * slow)
     + (cat.quality === 'seen' && g.kind[t] !== HOLE && inCatCone(g, cat.seen, t) ? CONE_PENALTY : 0);
   const stepCost = new Float64Array(g.size);
   for (let t = 0; t < g.size; t++) if (g.mouseAdj[t].length > 0) stepCost[t] = slow + penaltyAt(t);
   const routes = cheapestPaths(g, g.mouseAdj, here, stepCost);
-  return { here, carrying, slow, mouseDist, catTime, cat, slackAt, routes, riskTolerance };
+  return {
+    here, carrying, slow, mouseDist, catTime, cat, slackAt, routes, riskTolerance,
+    hypCount: hypSteps.length, slackFor, expectedPenalty,
+  };
+}
+
+/**
+ * Share of the cat hypotheses under which the cat can be on some tile of `path`
+ * before we get there (slack <= -riskTolerance). `turnsAt(t)` is our arrival time.
+ */
+function routeRisk(view, path, turnsAt) {
+  if (view.hypCount === 0) return 0;
+  let beaten = 0;
+  for (let k = 0; k < view.hypCount; k++) {
+    if (path.some((t) => view.slackFor(k, t, turnsAt(t)) <= -view.riskTolerance)) beaten++;
+  }
+  return beaten / view.hypCount;
 }
 
 /**
  * The cheapest goal (with an optional extra cost per goal) and the path to it.
- * `safe` = every tile on the way has positive slack (we get there before the cat can),
- * or slack above -riskTolerance when we have decided to be bold.
+ * `safe` = few cat hypotheses can beat us anywhere on the way (see routeRisk),
+ * where "beat" is softened by riskTolerance when we have decided to be bold.
  */
 function bestRoute(view, goals, extraCost) {
   let best = null;
@@ -1177,17 +1267,15 @@ function bestRoute(view, goals, extraCost) {
   }
   if (!best) return null;
   best.path = pathTo(view.routes.prev, view.here, best.goal);
-  best.minSlack = Infinity;
-  for (const t of best.path) best.minSlack = Math.min(best.minSlack, view.slackAt(t));
-  best.safe = best.minSlack > -view.riskTolerance;
+  best.risk = routeRisk(view, best.path, (t) => view.mouseDist[t] * view.slow);
+  best.safe = best.risk <= RISK_SHARE_OK;
   return best;
 }
 
 /** Would this path be safe if we were light, after spending this turn dropping the cheese? */
 function safeIfDropped(view, path) {
-  if (!view.catTime) return true;
   // Light = 1 turn per step; +1 for the turn the drop itself takes. Holes (infinite slack) are always safe.
-  return path.every((t) => view.slackAt(t) === Infinity || view.catTime[t] - (view.mouseDist[t] + 1) > 0);
+  return routeRisk(view, path, (t) => view.mouseDist[t] + 1) <= RISK_SHARE_OK;
 }
 
 /**
@@ -1298,13 +1386,12 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
   const options = g.holes.map((h, i) => {
     const travel = i === cur ? 0 : tunnelTurns(g, est, cur, i);
     const fromEntrance = distanceFrom(g, 'mouse', h.entrance);
-    const slackAt = (tile, turns) => (view.catTime ? view.catTime[tile] - turns : Infinity);
     let trip = Infinity;
     for (const c of cheese) {
       const reachCheese = travel + 1 + fromEntrance[c];
-      trip = Math.min(trip, fromEntrance[c] + carrySlow * ctx.holeDist[c] + slackPenalty(slackAt(c, reachCheese)));
+      trip = Math.min(trip, fromEntrance[c] + carrySlow * ctx.holeDist[c] + view.expectedPenalty(c, reachCheese));
     }
-    const exitPenalty = slackPenalty(slackAt(h.entrance, travel + 1));
+    const exitPenalty = view.expectedPenalty(h.entrance, travel + 1);
     return { hole: i, travel, cost: travel + trip + exitPenalty };
   });
 
@@ -1332,8 +1419,8 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
     return action;
   }
   mem.waited++;
-  const slack = fetch ? fetch.minSlack.toFixed(1) : 'none';
-  return { move: 'STAY', debug: `waiting in hole ${cur} (${mem.waited} turns): no safe route to cheese (slack ${slack})` };
+  const risk = fetch ? fetch.risk.toFixed(2) : 'none';
+  return { move: 'STAY', debug: `waiting in hole ${cur} (${mem.waited} turns): no safe route to cheese (risk ${risk})` };
 }
 
 // ============================================================================
