@@ -1,0 +1,179 @@
+// Unit tests of key bot decisions, with hand-made observations.
+// Run: npm test
+
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createBot } = require('../src/bot.js');
+const { actionError, mapFromRows } = require('../scripts/check.js');
+
+const RULES = {
+  maxTurns: 400, catchPoints: 3, cheesePoints: 3, hidingTaxEvery: 15,
+  botTimeMs: 50, gameTimeMs: 5000, initTimeMs: 500, debugMaxChars: 200, debugMaxTiles: 50,
+};
+
+// An open room. Hole 0 is at (4,0), its entrance is (4,1).
+const ROOM = mapFromRows([
+  '####H####',
+  '#.......#',
+  '#.......#',
+  '#.......#',
+  '#.......#',
+  '#.......#',
+  '#########',
+]);
+
+const STEP = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0], STAY: [0, 0] };
+const moveOf = (action) => (typeof action === 'string' ? action : action.move);
+const after = ([x, y], action) => [x + STEP[moveOf(action)][0], y + STEP[moveOf(action)][1]];
+const manhattan = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+
+function catObs(overrides) {
+  return {
+    turn: 1, maxTurns: 400, role: 'cat', score: { cat: 0, mouse: 0 },
+    you: { x: 1, y: 1, facing: 'N', stamina: 10 },
+    mouse: null, visible: [], scent: [], cheese: [], events: [],
+    ...overrides,
+  };
+}
+
+function mouseObs(overrides, you) {
+  return {
+    turn: 1, maxTurns: 400, role: 'mouse', score: { cat: 0, mouse: 0 },
+    you: { x: 1, y: 1, carrying: false, inHole: null, tunneling: null, heavy: false, ...you },
+    cat: null, bell: null, bellLoud: false, visible: [], cheese: [], events: [],
+    ...overrides,
+  };
+}
+
+const catBot = () => createBot({ role: 'cat', map: ROOM, rules: RULES });
+const mouseBot = () => createBot({ role: 'mouse', map: ROOM, rules: RULES });
+
+// ---------------------------------------------------------------- cat
+
+test('cat moves toward a visible mouse', () => {
+  const cat = [1, 5];
+  const mouse = [6, 2];
+  const action = catBot()(catObs({
+    you: { x: cat[0], y: cat[1], facing: 'N', stamina: 10 },
+    mouse: { x: mouse[0], y: mouse[1], carrying: false },
+  }));
+  assert.ok(manhattan(after(cat, action), mouse) < manhattan(cat, mouse), `moved ${moveOf(action)}`);
+});
+
+test('cat sprints to catch a mouse 2 tiles away in a straight line', () => {
+  const action = catBot()(catObs({
+    you: { x: 2, y: 3, facing: 'E', stamina: 10 },
+    mouse: { x: 4, y: 3, carrying: false },
+  }));
+  assert.equal(moveOf(action), 'E');
+  assert.equal(action.sprint, true);
+});
+
+test('cat does not sprint without stamina', () => {
+  const action = catBot()(catObs({
+    you: { x: 2, y: 3, facing: 'E', stamina: 0 },
+    mouse: { x: 4, y: 3, carrying: false },
+  }));
+  assert.equal(moveOf(action), 'E');
+  assert.notEqual(action.sprint, true);
+});
+
+test('cat goes to the respawn hole after a catch', () => {
+  const action = catBot()(catObs({
+    you: { x: 4, y: 5, facing: 'S', stamina: 10 },
+    events: [{ type: 'caught', x: 4, y: 5, respawnHole: 0 }],
+  }));
+  assert.equal(moveOf(action), 'N');
+});
+
+// ---------------------------------------------------------------- mouse
+
+test('mouse flees from an adjacent cat', () => {
+  const me = [4, 3];
+  const cat = [3, 3];
+  const action = mouseBot()(mouseObs({ cat: { x: cat[0], y: cat[1], facing: 'E', stamina: 10 }, bell: 1 }, { x: me[0], y: me[1] }));
+  assert.notEqual(moveOf(action), 'STAY');
+  assert.ok(manhattan(after(me, action), cat) >= 2, `moved ${moveOf(action)}`);
+});
+
+test('mouse heads to the cheese when no cat is around', () => {
+  const action = mouseBot()(mouseObs({ cheese: [[6, 5]] }, { x: 1, y: 5 }));
+  assert.equal(moveOf(action), 'E');
+});
+
+test('mouse carrying cheese steps into the hole', () => {
+  const action = mouseBot()(mouseObs({}, { x: 4, y: 1, carrying: true }));
+  assert.equal(moveOf(action), 'N');
+});
+
+test('mouse drops the cheese when only a light mouse wins the race to the hole', () => {
+  // Hole at (14,1), entrance (13,1). A tired cat (no stamina: 1 tile/turn) is 2 tiles behind.
+  // Light we arrive first everywhere; with ~30% heavy turns the cat catches up near the end.
+  const corridor = mapFromRows(['################', '#.............H#', '################']);
+  const bot = createBot({ role: 'mouse', map: corridor, rules: RULES });
+  const action = bot(mouseObs({ cat: { x: 2, y: 1, facing: 'E', stamina: 0 }, bell: 2 }, { x: 4, y: 1, carrying: true }));
+  assert.equal(action.drop, true, action.debug);
+  assert.equal(moveOf(action), 'STAY');
+});
+
+test('mouse waits in its hole while the cat is at the door', () => {
+  const action = mouseBot()(mouseObs(
+    { cat: { x: 4, y: 2, facing: 'N', stamina: 10 }, bell: 2, cheese: [[6, 5]] },
+    { x: 4, y: 0, inHole: 0 },
+  ));
+  assert.equal(moveOf(action), 'STAY');
+  assert.equal(action.tunnel, undefined);
+});
+
+test('mouse stays put while tunneling', () => {
+  const action = mouseBot()(mouseObs({ cheese: [[6, 5]] }, { x: 4, y: 0, tunneling: { to: 0, turnsLeft: 2 } }));
+  assert.equal(moveOf(action), 'STAY');
+});
+
+// ---------------------------------------------------------------- robustness
+
+test('never returns an invalid action (fuzzed observations, both roles)', () => {
+  let seed = 7;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const floor = [];
+  ROOM.rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '.') floor.push([x, y]); }));
+  const pick = () => floor[Math.floor(rand() * floor.length)];
+  const events = [
+    [], [{ type: 'caught', x: 2, y: 2, respawnHole: 0 }], [{ type: 'pickup', x: 3, y: 3 }],
+    [{ type: 'dropped', x: 5, y: 4 }], [{ type: 'delivered', hole: 0 }], [{ type: 'cheeseSpawned' }], [{ type: 'hidingTax' }],
+  ];
+
+  const cat = catBot();
+  const mouse = mouseBot();
+  for (let turn = 1; turn <= 200; turn++) {
+    const [cx, cy] = pick();
+    const [mx, my] = pick();
+    const ev = events[turn % events.length];
+    const cheese = rand() < 0.2 ? [] : [pick(), pick()];
+
+    const a = cat(catObs({
+      turn,
+      you: { x: cx, y: cy, facing: 'NESW'[turn % 4], stamina: Math.floor(rand() * 10) },
+      mouse: rand() < 0.4 ? { x: mx, y: my, carrying: rand() < 0.5 } : null,
+      visible: floor.filter((t) => manhattan(t, [cx, cy]) <= 3),
+      scent: rand() < 0.5 ? [[mx, my, rand()]] : [],
+      cheese, events: ev,
+    }));
+    assert.equal(actionError(a, 'cat', { map: ROOM, rules: RULES }, null), '', `cat turn ${turn}: ${JSON.stringify(a)}`);
+
+    const inHole = rand() < 0.3 ? 0 : null;
+    const tunneling = inHole === null && rand() < 0.1 ? { to: 0, turnsLeft: 2 } : null;
+    const carrying = inHole === null && rand() < 0.5;
+    const m = mouse(mouseObs({
+      turn,
+      cat: rand() < 0.4 ? { x: cx, y: cy, facing: 'NESW'[turn % 4], stamina: 5 } : null,
+      bell: rand() < 0.5 ? Math.round(rand() * 80) / 10 : null,
+      bellLoud: rand() < 0.2,
+      visible: tunneling ? [] : floor.filter((t) => manhattan(t, [mx, my]) <= 3),
+      cheese, events: ev,
+    }, { x: inHole === null ? mx : 4, y: inHole === null ? my : 0, carrying, inHole, tunneling, heavy: carrying && rand() < 0.3 }));
+    assert.equal(actionError(m, 'mouse', { map: ROOM, rules: RULES }, inHole), '', `mouse turn ${turn}: ${JSON.stringify(m)}`);
+  }
+});
