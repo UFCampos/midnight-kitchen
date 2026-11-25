@@ -189,6 +189,10 @@ const SLACK_PENALTIES = [30, 8, 3, 1]; // for slack <= 0, <= 1, <= 2, <= 3; 0 be
 // almost never got caught by a cat it had only heard, yet it hid from it a lot.
 const CAT_HYPOTHESES = 12;       // how many sample tiles summarise the cat-position set
 const RISK_SHARE_OK = 0.25;      // a route is safe if at most this share of the hypotheses can beat us on it
+// Hiding forever loses too (real game: 0 deliveries, 24 tax points against a cat that never moved).
+const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, try something: go anyway or tunnel
+// Real game: caught twice carrying cheese toward a cat seen 2-3 tiles away (heavy turns pin us).
+const DROP_NEAR_CAT = 3;         // carrying on an unsafe route: drop if a seen cat is this many steps away (sprint 2 + 1)
 
 // ============================================================================
 // 2. Grid and pathfinding utils
@@ -1336,6 +1340,18 @@ function cheeseTiles(g, cheese) {
   return (cheese || []).map((c) => tileOf(g, c)).filter((i) => isWalkable(g, i));
 }
 
+/**
+ * Expected value of going for cheese, with risk = share of cat hypotheses that beat us (our P(catch)).
+ * Going: lose catchPoints with P, win cheesePoints with 1 - P. Waiting: no catch, but every
+ * hidingTaxEvery turns the cat scores 1, and we guess we would wait about as long again as we
+ * already have. So go when P * catch <= (1 - P) * cheese + taxAhead, i.e. the share below.
+ */
+function worthTheRisk(ctx, risk, waited) {
+  const r = ctx.rules;
+  const taxAhead = waited / r.hidingTaxEvery;
+  return risk <= (r.cheesePoints + taxAhead) / (r.cheesePoints + r.catchPoints + taxAhead);
+}
+
 function mouseOutside(ctx, est, obs, view) {
   const g = ctx.grid;
   const holeTiles = g.holes.map((h) => h.tile);
@@ -1344,10 +1360,17 @@ function mouseOutside(ctx, est, obs, view) {
   if (view.carrying) {
     const home = bestRoute(view, holeTiles);
     if (!home) return stepAction(g, view, escapeStep(ctx, view), -1, 'carrying, no hole reachable: evading');
-    // Dropping makes us light (no more heavy turns). Worth it only if it turns a
-    // losing race to the hole into a winning one; a catch would cost the cheese anyway.
-    if (!home.safe && safeIfDropped(view, home.path)) {
-      return { move: 'STAY', drop: true, debug: `dropping cheese: cat would beat us to hole ${holeNumber(g, home.goal)}` };
+    // Dropping makes us light (no more heavy turns). On an unsafe way home it is worth it when
+    // it makes the way safe, or when we see the cat and it is close: a light mouse can dodge,
+    // a carrier cannot (and a catch would cost the cheese anyway). With the cat in sight a
+    // heavy turn is also a good moment: we could not move anyway, so the drop is free.
+    if (!home.safe) {
+      const seen = view.cat.quality === 'seen';
+      const catNear = seen && distanceFrom(g, 'cat', view.cat.tiles[0])[view.here] <= DROP_NEAR_CAT;
+      const reason = safeIfDropped(view, home.path) ? 'the cat would beat us home'
+        : seen && obs.you.heavy ? 'heavy turn with the cat in sight'
+          : catNear ? 'cat close, cannot dodge while carrying' : '';
+      if (reason) return { move: 'STAY', drop: true, debug: `dropping cheese: ${reason} (hole ${holeNumber(g, home.goal)})` };
     }
     if (obs.you.heavy) return { move: 'STAY', debug: `heavy turn, heading to hole ${holeNumber(g, home.goal)}` };
     const why = home.safe ? `delivering to hole ${holeNumber(g, home.goal)}` : `racing to hole ${holeNumber(g, home.goal)} (unsafe)`;
@@ -1358,8 +1381,9 @@ function mouseOutside(ctx, est, obs, view) {
   const carrySlow = slowFactor(est, true);
   const cheese = cheeseTiles(g, obs.cheese);
   const fetch = bestRoute(view, cheese, (c) => carrySlow * ctx.holeDist[c]);
-  if (fetch && fetch.safe) {
-    return stepAction(g, view, fetch.path[0], fetch.goal, `going for cheese at ${where(fetch.goal)}`, fetch.path);
+  if (fetch && worthTheRisk(ctx, fetch.risk, 0)) {
+    const why = `going for cheese at ${where(fetch.goal)}${fetch.risk > 0 ? ` (risk ${fetch.risk.toFixed(2)})` : ''}`;
+    return stepAction(g, view, fetch.path[0], fetch.goal, why, fetch.path);
   }
   // Not safe (or no cheese): hide. The route already minimises danger, so even
   // an unsafe one is our best bet; guardStep still dodges a cat we can see.
@@ -1411,12 +1435,24 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
   // Leave with the exact test we use outside (a safe route to a cheese), so we
   // do not step out and turn straight back in.
   const fetch = bestRoute(view, cheese, (c) => carrySlow * ctx.holeDist[c]);
-  if (fetch && fetch.safe) {
-    const action = stepAction(g, view, fetch.path[0], fetch.goal, `leaving hole ${cur} for cheese at ${tileX(g, fetch.goal)},${tileY(g, fetch.goal)}`, fetch.path);
+  const fedUp = mem.waited >= MAX_HIDE_TURNS;
+  // Fed up with waiting: go as long as at least one cat hypothesis lets us through.
+  if (fetch && (worthTheRisk(ctx, fetch.risk, mem.waited) || (fedUp && fetch.risk < 1))) {
+    const action = stepAction(g, view, fetch.path[0], fetch.goal, `leaving hole ${cur} for cheese at ${tileX(g, fetch.goal)},${tileY(g, fetch.goal)} (risk ${fetch.risk.toFixed(2)})`, fetch.path);
     // guardStep may have kept us inside (cat right at the door): that is a wait, not an exit.
     if (action.move === 'STAY') action.debug = `cat at the door of hole ${cur}: waiting`;
     else mem.waited = 0;
     return action;
+  }
+  // Fed up and this hole is hopeless: try the cheapest other hole, even for a small gain.
+  if (fedUp) {
+    let alt = null;
+    for (const o of options) if (o.hole !== cur && o.cost < Infinity && (!alt || o.cost < alt.cost)) alt = o;
+    if (alt) {
+      mem.pendingTunnel = { from: cur, to: alt.hole };
+      mem.waited = Math.floor(mem.waited / 2); // a new door is a fresh chance, but keep some impatience
+      return { move: 'STAY', tunnel: alt.hole, debug: `waited too long in hole ${cur}: tunnel to hole ${alt.hole}` };
+    }
   }
   mem.waited++;
   const risk = fetch ? fetch.risk.toFixed(2) : 'none';
