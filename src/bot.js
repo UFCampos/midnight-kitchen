@@ -145,6 +145,9 @@ const FAR = 30000;
 // the game. Real game: our mouse ran out on a mansion against a cat it heard from far away
 // every turn. Past this share of the budget the mouse switches to a cheap mode (see buildMouseView).
 const CHEAP_MODE_SHARE = 0.7;
+// Per turn (rules.botTimeMs, 50 ms): a turn that used this share of it is a warning (slow machine,
+// huge belief set): think cheaply on the next turn too.
+const SLOW_TURN_SHARE = 0.4;
 
 // Used only if the site ever omits a rule; the real values come from setup.rules.
 const FALLBACK_RULES = {
@@ -194,8 +197,11 @@ const SLACK_PENALTIES = [30, 8, 3, 1]; // for slack <= 0, <= 1, <= 2, <= 3; 0 be
 const CAT_HYPOTHESES = 12;       // how many sample tiles summarise the cat-position set
 const RISK_SHARE_OK = 0.25;      // a route is safe if at most this share of the hypotheses can beat us on it
 // Hiding forever loses too (real game: 0 deliveries, 24 tax points against a cat that never moved).
-const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, try something: go anyway or tunnel
+const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, go for cheese anyway (tunnelling counts as hiding too)
 // Real game: caught twice carrying cheese toward a cat seen 2-3 tiles away (heavy turns pin us).
+// Live: 31 drops in one game. We dropped because the cat was coming, stepped off, and picked the
+// same cheese up again next turn (it is the closest), with the same cat still coming.
+const DROP_COOLDOWN_TURNS = 5;   // after dropping a cheese, leave that one alone for this many turns (live: back on it 2 turns later)
 const DROP_NEAR_CAT = 3;         // carrying on an unsafe route: drop if a seen cat is this many steps away (sprint 2 + 1)
 
 // ============================================================================
@@ -1084,6 +1090,8 @@ function createMouseBrain(ctx) {
     lastSeenCat: null,    // { x, y, facing, stamina, turn }
     pendingTunnel: null,  // { from, to } right after we ask for a tunnel, to measure its speed
     waited: 0,            // turns spent waiting in holes since our last pickup (patience, see riskTolerance)
+    dropped: null,        // { tile, turn } of the last cheese we dropped (see DROP_COOLDOWN_TURNS)
+    committed: false,     // we left because we were fed up with waiting: keep going unless we see the cat
   };
 
   /** @param {MouseObservation} obs @returns {ActionObject} */
@@ -1100,6 +1108,7 @@ function createMouseBrain(ctx) {
     const here = inHole !== null ? g.holes[inHole].tile : tileIndex(g, you.x, you.y);
     const cat = trackCat(g, est, mem, obs);
     if (you.carrying) mem.waited = 0;
+    if (you.carrying || inHole !== null || obs.cat) mem.committed = false;
     // Hiding is not free: 1 cat point per hidingTaxEvery turns. For every such
     // point we pay waiting, accept one more turn of worst-case risk against a
     // cat we only heard or tracked (the worst tile of an uncertain set is rarely
@@ -1111,7 +1120,7 @@ function createMouseBrain(ctx) {
 
     const action = inHole !== null
       ? mouseInHole(ctx, est, mem, obs, view, inHole)
-      : mouseOutside(ctx, est, obs, view);
+      : mouseOutside(ctx, est, obs, view, mem);
     action.debug = `${ctx.clock.cheap ? '[cheap mode] ' : ''}${action.debug} | cat ${describeCat(g, cat)} ${describeMouseEstimates(est)}`;
     if (cat.quality !== 'unknown') {
       for (const t of cat.tiles.slice(0, 15)) (action.debugTiles = action.debugTiles || []).push([tileX(g, t), tileY(g, t), 0.2]);
@@ -1356,6 +1365,12 @@ function cheeseTiles(g, cheese) {
   return (cheese || []).map((c) => tileOf(g, c)).filter((i) => isWalkable(g, i));
 }
 
+/** The cheese worth going for: all of it except one we dropped a moment ago (see DROP_COOLDOWN_TURNS). */
+function fetchableCheese(g, obs, mem) {
+  const recent = mem.dropped && obs.turn - mem.dropped.turn < DROP_COOLDOWN_TURNS ? mem.dropped.tile : -1;
+  return cheeseTiles(g, obs.cheese).filter((c) => c !== recent);
+}
+
 /**
  * Expected value of going for cheese, with risk = share of cat hypotheses that beat us (our P(catch)).
  * Going: lose catchPoints with P, win cheesePoints with 1 - P. Waiting: no catch, but every
@@ -1368,7 +1383,7 @@ function worthTheRisk(ctx, risk, waited) {
   return risk <= (r.cheesePoints + taxAhead) / (r.cheesePoints + r.catchPoints + taxAhead);
 }
 
-function mouseOutside(ctx, est, obs, view) {
+function mouseOutside(ctx, est, obs, view, mem) {
   const g = ctx.grid;
   const holeTiles = g.holes.map((h) => h.tile);
   const where = (t) => `${tileX(g, t)},${tileY(g, t)}`;
@@ -1386,7 +1401,10 @@ function mouseOutside(ctx, est, obs, view) {
       const reason = safeIfDropped(view, home.path) ? 'the cat would beat us home'
         : seen && obs.you.heavy ? 'heavy turn with the cat in sight'
           : catNear ? 'cat close, cannot dodge while carrying' : '';
-      if (reason) return { move: 'STAY', drop: true, debug: `dropping cheese: ${reason} (hole ${holeNumber(g, home.goal)})` };
+      if (reason) {
+        mem.dropped = { tile: view.here, turn: obs.turn };
+        return { move: 'STAY', drop: true, debug: `dropping cheese: ${reason} (hole ${holeNumber(g, home.goal)})` };
+      }
     }
     if (obs.you.heavy) return { move: 'STAY', debug: `heavy turn, heading to hole ${holeNumber(g, home.goal)}` };
     const why = home.safe ? `delivering to hole ${holeNumber(g, home.goal)}` : `racing to hole ${holeNumber(g, home.goal)} (unsafe)`;
@@ -1395,10 +1413,11 @@ function mouseOutside(ctx, est, obs, view) {
 
   // Light: cheese cost = safe route to it + (slowed) walk from it into the nearest hole.
   const carrySlow = slowFactor(est, true);
-  const cheese = cheeseTiles(g, obs.cheese);
+  const cheese = fetchableCheese(g, obs, mem);
   const fetch = bestRoute(view, cheese, (c) => carrySlow * ctx.holeDist[c]);
-  if (fetch && worthTheRisk(ctx, fetch.risk, 0)) {
-    const why = `going for cheese at ${where(fetch.goal)}${fetch.risk > 0 ? ` (risk ${fetch.risk.toFixed(2)})` : ''}`;
+  // Committed (we left fed up with waiting): turning back now would only buy more tax.
+  if (fetch && (worthTheRisk(ctx, fetch.risk, 0) || mem.committed)) {
+    const why = `going for cheese at ${where(fetch.goal)}${fetch.risk > 0 ? ` (risk ${fetch.risk.toFixed(2)})` : ''}${mem.committed ? ', committed' : ''}`;
     return stepAction(g, view, fetch.path[0], fetch.goal, why, fetch.path);
   }
   // Not safe (or no cheese): hide. The route already minimises danger, so even
@@ -1419,7 +1438,7 @@ function mouseOutside(ctx, est, obs, view) {
  */
 function mouseInHole(ctx, est, mem, obs, view, cur) {
   const g = ctx.grid;
-  const cheese = cheeseTiles(g, obs.cheese);
+  const cheese = fetchableCheese(g, obs, mem);
   if (cheese.length === 0) return { move: 'STAY', debug: 'in hole, no cheese on the floor: waiting' };
 
   const carrySlow = slowFactor(est, true);
@@ -1451,24 +1470,18 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
   // Leave with the exact test we use outside (a safe route to a cheese), so we
   // do not step out and turn straight back in.
   const fetch = bestRoute(view, cheese, (c) => carrySlow * ctx.holeDist[c]);
+  // Fed up with waiting: go anyway. Live, a cat that never moved kept every route "risky" for
+  // 400 turns (risk 0.83-1.00) and we scored 0 against 25 tax. guardStep still dodges a seen cat.
   const fedUp = mem.waited >= MAX_HIDE_TURNS;
-  // Fed up with waiting: go as long as at least one cat hypothesis lets us through.
-  if (fetch && (worthTheRisk(ctx, fetch.risk, mem.waited) || (fedUp && fetch.risk < 1))) {
+  if (fetch && (worthTheRisk(ctx, fetch.risk, mem.waited) || fedUp)) {
     const action = stepAction(g, view, fetch.path[0], fetch.goal, `leaving hole ${cur} for cheese at ${tileX(g, fetch.goal)},${tileY(g, fetch.goal)} (risk ${fetch.risk.toFixed(2)})`, fetch.path);
     // guardStep may have kept us inside (cat right at the door): that is a wait, not an exit.
     if (action.move === 'STAY') action.debug = `cat at the door of hole ${cur}: waiting`;
-    else mem.waited = 0;
-    return action;
-  }
-  // Fed up and this hole is hopeless: try the cheapest other hole, even for a small gain.
-  if (fedUp) {
-    let alt = null;
-    for (const o of options) if (o.hole !== cur && o.cost < Infinity && (!alt || o.cost < alt.cost)) alt = o;
-    if (alt) {
-      mem.pendingTunnel = { from: cur, to: alt.hole };
-      mem.waited = Math.floor(mem.waited / 2); // a new door is a fresh chance, but keep some impatience
-      return { move: 'STAY', tunnel: alt.hole, debug: `waited too long in hole ${cur}: tunnel to hole ${alt.hole}` };
+    else {
+      mem.committed = fedUp && !worthTheRisk(ctx, fetch.risk, mem.waited);
+      mem.waited = 0;
     }
+    return action;
   }
   mem.waited++;
   const risk = fetch ? fetch.risk.toFixed(2) : 'none';
@@ -1506,8 +1519,8 @@ function createBot(setup) {
   const rules = Object.assign({}, FALLBACK_RULES, setup && setup.rules);
   let think = null;
   let setupError = '';
-  // Milliseconds our act calls have used this game, and whether we must now think cheaply.
-  const clock = { usedMs: 0, cheap: false };
+  // Milliseconds our act calls have used this game (and the last one), and whether we must now think cheaply.
+  const clock = { usedMs: 0, lastMs: 0, cheap: false };
   try {
     const grid = makeGrid(setup.map);
     // holeDist: steps from any tile into the nearest hole (used to value cheese and to flee).
@@ -1522,14 +1535,15 @@ function createBot(setup) {
   return function act(obs) {
     if (!think) return { move: 'STAY', debug: `setup failed: ${setupError}`.slice(0, rules.debugMaxChars) };
     const started = nowMs();
-    clock.cheap = clock.usedMs > CHEAP_MODE_SHARE * rules.gameTimeMs;
+    clock.cheap = clock.usedMs > CHEAP_MODE_SHARE * rules.gameTimeMs || clock.lastMs > SLOW_TURN_SHARE * rules.botTimeMs;
     try {
       return finishAction(think(obs), rules);
     } catch (err) {
       // Never throw: a crash would cost the turn anyway, this way the replay says why.
       return { move: 'STAY', debug: `error, staying: ${err && err.message}`.slice(0, rules.debugMaxChars) };
     } finally {
-      clock.usedMs += nowMs() - started;
+      clock.lastMs = nowMs() - started;
+      clock.usedMs += clock.lastMs;
     }
   };
 }
