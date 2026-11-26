@@ -36,3 +36,99 @@ pounce, and the strict "sprint only when sure" rule cost half of our catches aga
 mice. Open ideas for the cat: herding over more than one move (cut the mouse off from holes and
 cheese, not just its next step), modelling heavy turns of a carrier in the minimax, and guarding
 hole entrances against a juker instead of chasing it.
+
+## v3 (2026-11-25, after "Live round 2" in `docs/REPLAY_ANALYSIS.md`)
+v2 frozen as `sim/bots/v2.js`.
+
+### Timeout (live: our mouse ran out of its 5 s on a mansion vs veraguillen)
+Replay: 29x19 mansion, the rival cat crashed every turn and stood still, and our mouse heard it from
+21.8 tiles away (the sim's bell range was 6–11). A cat that is always heard makes the mouse build 12
+hypotheses every turn. Reproduction (`idle` cat, 10 mansions, forced `bellRange`, total mouse ms per game,
+this machine):
+
+| | normal bell | bell 22 | bell 30 | bell 30, budget 1000 ms (a server ~5x slower) |
+|---|---|---|---|---|
+| v2 | mean 766, max 1515 | mean 1858, max 2492 | mean 2395, max 2976 | **out of time 10/10** |
+| T1 | mean 400, max 689 | — | mean 1086, max 1368 | — |
+| T1 + T2 | — | — | mean 1075, max 1345 | mean 800, max 894, out of time 0/10 |
+
+| Date | Idea | Measured | Kept? |
+|------|------|----------|-------|
+| 2026-11-25 | **T1 Hot loop.** Profile: 82% of the time in `buildMouseView` (closures called hypotheses × tiles × 2 per turn). Each hypothesis's cat-time map is now computed once per turn into an array. Same decisions. | Mirror vs frozen v2: 40/40 draws (identical play). Mouse ms/game ÷2 (see table). `npm run check` mansion mouse avg 1.55→1.21 ms, max 10.8→5.3 ms. | ✅ kept |
+| 2026-11-25 | **T2 Game budget guard.** `createBot` adds up the ms of every `act`; past 70% of `rules.gameTimeMs` (3.5 s) the mouse uses a single worst-case hypothesis (one BFS from the whole cat set, like v1) and says `[cheap mode]` in its debug. | Budget 1000 ms, bell 30: v2 runs out of time in 10/10 houses, T1+T2 in 0/10 (max 894 ms). Unit test: cheap mode still flees an adjacent cat. | ✅ kept |
+
+### Sim calibrated to live round 2
+Bell heard across the whole house (20-30), stamina 22-40, one house size per kind, 3-6 cheeses; `camper`
+never leaves its post and turns N/E/S/W; new `timid` mouse. Matrix from here on: candidate (A) vs `v2`,
+`greedy`, `camper`, `juker`, `timid`; 200 houses; seeds 1 / 2; diff = A − B points per house ± 95% CI.
+"cat a-b" = points our cat scored (catches × 3 + tax) vs the deliveries it allowed (× 3), per leg;
+"mouse a-b" likewise for our mouse.
+
+| Opponent | diff s1 | diff s2 | cat s1 / s2 | mouse s1 / s2 |
+|---|---|---|---|---|
+| **Baseline: v2 + T1 + T2** (plays like v2) | | | | |
+| v2 | −0.30 ±0.75 | +0.30 ±0.55 | 18.6-25.3 / 18.9-23.1 | 24.9-18.5 / 23.4-18.9 |
+| greedy | +17.07 ±2.48 | +17.84 ±2.54 | 19.6-11.6 / 18.8-9.8 | 21.5-12.5 / 20.4-11.5 |
+| camper | +12.46 ±2.67 | +13.25 ±2.98 | 19.6-11.6 / 18.9-9.9 | 17.7-13.3 / 17.6-13.3 |
+| juker | +6.88 ±2.35 | +7.57 ±2.58 | 4.2-6.3 / 4.9-5.9 | 21.6-12.6 / 19.9-11.4 |
+| timid | +33.09 ±2.43 | +32.59 ±2.25 | 25.1-1.0 / 25.3-1.3 | 21.6-12.6 / 20.1-11.4 |
+
+The baseline mirrors live: against `v2` itself our cat loses its leg (18.6-25.3: v2's mouse delivers 8.4
+per leg), against `camper` our mouse delivers 5.9 and is never caught but pays 13.3 tax per leg.
+
+Cat net per leg below = (our cat's points) − (points it allowed), s1 / s2. Baseline: vs v2 −6.7 / −4.2,
+greedy +8.0 / +9.0, juker −2.1 / −1.0, timid +24.1 / +24.0. (The `camper` row's cat half is greedy's mouse.)
+
+| Date | Idea | diff vs v2 | greedy | camper | juker | timid | Cat net (v2 / greedy / juker) | Kept? |
+|------|------|------------|--------|--------|-------|-------|-------------------------------|-------|
+| 2026-11-26 | **C3a Camping cat.** Post = tile closest to the farthest hole entrance (Timothy's rule, fixed for the game). At the post turn `look` N/E/S/W; leave only for a seen mouse ≤ 3 steps away (v2 pounce/intercept), then come back. | +2.23 ±2.96 / +0.01 ±2.97 | −5.46 ±3.50 / −7.79 ±3.21 | −9.90 / −11.97 | −4.59 / −5.71 | +33.16 / +32.52 | −4.4 / −14.5 / −13.6 (s1) | ❌ |
+| 2026-11-26 | **C3b Camping cat + C1.** As C3a, but also leaves the post to cut off a carrier (pickup event or a seen carrying mouse). | +1.68 ±2.68 / +0.53 ±2.58 | +6.55 ±2.73 / +4.42 ±2.49 | +2.08 / +0.14 | +3.94 / +4.51 | +33.28 / +32.58 | −4.9 / −2.5 / −5.2 (s1) | ❌ |
+
+| 2026-11-26 | **C3c Hunt, camp only without news.** v2 behaviour (pounce, C1, scent, belief hunt) while information is fresh; when v2 would stand on the likeliest cheese, hold the camp post and turn `look` instead. | −1.25 ±1.84 / −2.15 ±2.02 | +13.55 ±2.45 / +12.62 ±2.31 | +9.08 / +8.61 | +6.39 / +6.49 | +33.21 / +32.58 | −7.9 / +4.6 / −2.6 (s1) | ❌ |
+
+Camping only pays against timid mice, and against `timid` the v2 hunter already collects the full 25 tax.
+Against bold mice it gives cheese away: greedy's mouse goes from 3.9 to 6.8 deliveries per leg with C3a,
+and C3b still loses 10.5 / 13.4 per house to greedy and 3 to juker. Against v2's own mouse it is a wash
+(+1.7 / +0.5). C3c (camp only when there is no news) is worse than v2 everywhere (−1 to −5): standing on the
+cheese the mouse most likely wants beats a central post. The live campers win because live mice are timid,
+not because camping beats a bold mouse. **The cat stays v2's; the live cat deficit is still open.**
+
+Mouse experiments (cat = v2's). Mouse leg "a-b" = our deliveries × 3 vs the cat's catches × 3 + tax.
+
+| Date | Idea | diff vs v2 | greedy | camper | juker | timid | Mouse leg vs camper | Kept? |
+|------|------|------------|--------|--------|-------|-------|---------------------|-------|
+| 2026-11-26 | **M3a Fed up = go, never tunnel, and stay committed.** At the 15-turn cap the mouse leaves for the cheapest cheese whatever the risk (tunnelling counts as hidden too). Once out because of the cap it keeps going for cheese until it picks one up or *sees* the cat; before, the first step out re-checked the risk and walked back in (live: 145 turns of "cheese unsafe, hiding" vs veraguillen). | **+2.39 ±1.26 / +4.24 ±1.44** | +21.46 ±2.23 / +21.72 ±2.38 | **+22.47 ±2.42 / +22.00 ±2.59** | +11.46 ±2.14 / +11.80 ±2.28 | +37.58 / +36.72 | 21.3-6.8 / 20.6-7.5 (base 17.7-13.3) | ✅ kept |
+| 2026-11-26 | **M2' Standing-still cat, again** (on M3a), now that `camper` never moves and turns 4 ways like Imanol's. Same as M2: intersect the bell rings while they stay consistent. | +3.31 ±2.33 / +4.42 ±2.20 | +22.07 / +21.45 | +18.55 ±2.00 / +19.05 ±2.37 | +11.90 / +11.52 | +38.16 / +36.38 | 16.2-5.7 / 15.8-5.6 | ❌ |
+
+| 2026-11-26 | **D2 Drop cooldown.** Live: 31 drops vs joserodrim2. Trace: drop because the cat would beat us home, step off, pick the *same* cheese up again 2 turns later (it is the closest), drop again… until caught. After a drop, leave that cheese out of the fetch goals for 12 turns. On M3a. | +3.67 ±1.69 / +5.93 ±1.67 | +23.80 ±2.27 / +22.15 ±2.35 | +20.13 ±2.31 / +19.77 ±2.51 | +13.61 ±2.15 / +12.24 ±2.28 | +39.88 / +37.17 | 20.1-8.0 / 19.0-8.1 | ❌ → D2b |
+
+| 2026-11-26 | **D2b Short drop cooldown.** As D2 but 5 turns (live, the mouse was back on the dropped cheese 2 turns later): enough to break the loop, short enough not to send the mouse away from a cheese next to its hole. On M3a. | +3.30 ±1.62 / +5.74 ±1.70 | +23.73 ±2.23 / +22.52 ±2.23 | +21.00 ±2.32 / +21.05 ±2.57 | +13.50 ±2.11 / +12.57 ±2.26 | +39.76 / +37.51 | 20.6-7.6 / 19.9-7.8 | ✅ kept |
+| 2026-11-26 | **T3 Per-turn guard.** If an `act` used more than 40% of `rules.botTimeMs` (20 of 50 ms), think cheaply on the next turn as well (same cheap mode as T2). Only fires on a slow machine or a huge belief set; no measurable effect in the sim. | (final row) | | | | | | ✅ kept |
+
+M3a vs baseline: v2 +2.7 / +3.9, greedy +4.4 / +3.9, camper +10.0 / +8.8, juker +4.6 / +4.2, timid +4.5 / +4.1.
+M2' vs M3a: camper −3.9 / −3.0 (deliveries 7.1 → 5.4), everything else ±0.9. Knowing where a still cat is
+makes the mouse more careful near it, not safer; less tax but fewer cheeses. Rejected again.
+D2 vs M3a: v2 +1.3 / +1.7, greedy +2.3 / +0.4, juker +2.2 / +0.4, timid +2.3 / +0.5, but camper −2.3 / −2.2
+(deliveries 7.1 → 6.7 / 6.9 → 6.3): against a camper the dropped cheese sits by the hole and 12 turns away from
+it sends the mouse to farther cheese. Not a clear win on the opponent that matters most live.
+D2b vs M3a: v2 +0.9 / +1.5, greedy +2.3 / +0.8, juker +2.0 / +0.8, timid +2.2 / +0.8, camper −1.5 / −1.0 (inside
+its CI, and +0.9 / +1.3 better than D2). Positive on 8 of 10 runs, about +1.0 per house on average.
+
+### v3 = v2 + T1 + T2 + T3 + M3a + D2b (cat unchanged)
+
+| Opponent | v3 s1 | v3 s2 | baseline (v2) s1 / s2 | v3 cat leg | v3 mouse leg |
+|---|---|---|---|---|---|
+| v2 | **+3.28 ±1.62** (114W/15D/71L) | **+5.53 ±1.69** (124W/17D/59L) | −0.30 / +0.30 | 18.4-25.1 / 18.8-23.4 | 26.4-16.5 / 26.3-16.2 |
+| greedy | +23.61 ±2.24 | +22.50 ±2.23 | +17.07 / +17.84 | 19.6-11.6 / 18.8-9.9 | 25.4-9.8 / 22.3-8.8 |
+| camper | **+20.93 ±2.31** | **+21.09 ±2.57** | +12.46 / +13.25 | (greedy mouse) | 20.5-7.6 / 19.9-7.8 |
+| juker | +13.59 ±2.14 | +12.56 ±2.26 | +6.88 / +7.57 | 4.2-6.3 / 4.7-5.7 | 25.5-9.8 / 22.4-8.8 |
+| timid | +39.60 ±2.20 | +37.53 ±1.91 | +33.09 / +32.59 | 25.1-1.0 / 25.3-1.4 | 25.4-9.9 / 22.4-8.8 |
+
+Time: tight budget (1000 ms per game, cat heard from anywhere, idle cat): v2 runs out of time in 9/10 mansions and
+9/10 ranches, v3 in 0/10 (max 769 ms). `npm run check`: mansion 41x31 mouse act avg 1.25 ms, max 5.4 ms.
+
+**Takeaways.** The mouse gains come from not hiding: against a camper the mouse leg goes from 17.7-13.3 to
+20.5-7.6 per leg. The cat is still the weak side, as live: against v2's mouse it loses its leg 18.4-25.1. Three
+camping variants were worse than v2's hunter in the sim, because camping only pays against timid mice and v2
+already takes the full tax from those. Open: a cat that switches to camping only after it has seen the rival
+mouse hide a lot (opponent modelling), and planning around a seen camper's cone (3c, not tried).

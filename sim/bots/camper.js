@@ -1,6 +1,6 @@
-// Camper reference bot: a model of Timothy's cat on meow.tel (replays/cottage-timothy-cat_vs_us-mouse.jsonl,
-// docs/REPLAY_ANALYSIS.md). The cat walks to one central tile and stays there all game, turning to
-// look N and S in turn; it wins by hiding tax against a mouse that is afraid of it.
+// Camper reference bot: a model of the camping cats on meow.tel (Timothy, Imanol-Meowtel, APaggiHitta;
+// docs/REPLAY_ANALYSIS.md). The cat walks to one central tile and never leaves it, turning to look
+// N, E, S, W in turn; it wins by hiding tax against a mouse that is afraid of it (24-26 to 0 live).
 // The mouse half is the greedy mouse (same as sim/bots/greedy.js).
 //
 // Camp tile: the floor tile closest to the farthest hole entrance (ties: smallest total distance
@@ -8,7 +8,7 @@
 
 const STEPS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 const DIR_NAMES = ['N', 'S', 'E', 'W'];
-const POUNCE_DISTANCE = 2; // the camper only leaves its tile for a mouse this close
+const LOOKS = ['N', 'E', 'S', 'W']; // the camper turns through these, one per turn (Imanol-Meowtel)
 const DANGER_DISTANCE = 4; // greedy mouse: hides / flees when the cat is about this close
 const TUNNEL_SAVING = 8; // greedy mouse: tunnels when it saves at least this many steps
 
@@ -93,17 +93,14 @@ function createBot(setup) {
         if (max < bestMax || (max === bestMax && sum < bestSum)) { camp = [x, y]; bestMax = max; bestSum = sum; }
       }
     }
-    let lookNorth = true;
+    let look = 0;
 
     return function act(obs) {
       const me = obs.you;
-      if (obs.mouse && Math.abs(obs.mouse.x - me.x) + Math.abs(obs.mouse.y - me.y) <= POUNCE_DISTANCE) {
-        const step = firstStep(me.x, me.y, [[obs.mouse.x, obs.mouse.y]]);
-        if (step && step.dir !== 'STAY') return { move: step.dir, debug: 'pouncing' };
-      }
+      // At the post: never leave it, only turn. It catches a mouse that walks into it.
       if (!camp || (me.x === camp[0] && me.y === camp[1])) {
-        lookNorth = !lookNorth;
-        return { move: 'STAY', look: lookNorth ? 'N' : 'S', debug: 'camping' };
+        look = (look + 1) % LOOKS.length;
+        return { move: 'STAY', look: LOOKS[look], debug: 'camping' };
       }
       const step = firstStep(me.x, me.y, [camp]);
       return { move: step ? step.dir : 'STAY', debug: 'going to camp ' + camp[0] + ',' + camp[1] };

@@ -16,34 +16,38 @@ Status legend: **guess** = no evidence yet, **rules** = directly from RULES.md.
 | width, height, catVisionRange, mouseVisionRange, catStaminaMax | per house (= map size, catViewRange, mouseViewRange, staminaMax) | measured (replay headers) |
 
 ## Hidden house parameters (`sim/params.mjs`)
-Calibrated 2026-11-25 against 4 real meow.tel turn logs (`replays/`, `docs/REPLAY_ANALYSIS.md`): stamina, sprint cost, regen, cheese count, view ranges, `kitchen` kind. The other ranges are still guesses. Per-kind overrides in `KIND_RANGES`; layout knobs in `LAYOUT_RANGES`.
+Calibrated 2026-11-25 against 4 real meow.tel turn logs (`replays/`), then again against 64 live logs
+(`replays/live/`, "Live round 2" in `docs/REPLAY_ANALYSIS.md`): stamina, sprint cost, regen, cheese count,
+view ranges, bell range, house sizes, holes and tables. The other ranges are still guesses. Per-kind overrides in `KIND_RANGES`; layout knobs in `LAYOUT_RANGES`.
 
 | Param | Range | How the engine uses it |
 |---|---|---|
-| catViewRange | 5-8 (cottage 5-8, kitchen 5-7, mansion 6-10); real 7 cottage, 6 kitchen | forward reach of the vision cone |
+| catViewRange | 5-9 for every kind; live 5-9 | forward reach of the vision cone |
 | catNearRange | 1.5-2.5 | Euclidean radius seen all around the cat |
-| mouseViewRange | 3-5 (integer); real 4 in both houses | Euclidean radius seen all around the mouse |
+| mouseViewRange | 4-6 (integer); live 4-6 | Euclidean radius seen all around the mouse |
 | tableSpotChance | 0.1-0.35 (pantry 0.1-0.25) | per-turn chance to spot a visible mouse on a table |
 | scentDecay | 0.04-0.12 | strength lost per turn, linear |
 | smellRange | 2-4 | Euclidean radius of reported scent |
-| bellRange | 6-11 | max Euclidean distance the bell is heard |
+| bellRange | 20-30; live: heard up to 21-23.5 in every kind (about the house diagonal: maybe unlimited) | max Euclidean distance the bell is heard |
 | bellNoise | 0.5-1.5 | uniform noise added to the bell distance |
 | sprintBellBonus | 3-6 | extra bell range the turn after a sprint |
-| staminaMax | 20-32; real 23, 30 | starting and max stamina |
+| staminaMax | 22-40; live 22-40 | starting and max stamina |
 | sprintCost | round(staminaMax / 5); real 5 (max 23), 6 (max 30) | stamina per sprint |
 | staminaRegen | 1; real exactly 1 | stamina per turn without a sprint |
 | heavyChance | 0.2-0.5 | per-turn chance a carrying mouse can't move |
 | tunnelTurnsPerTile | 0.15-0.4 (ranch 0.1-0.3) | trip = ceil(Euclidean hole distance x this), min 1 |
-| cheeseCount | 5-6 for every kind; real 5 (cottage), 6 (kitchen) | constant cheeses in play |
+| cheeseCount | 3-6 for every kind; live 3-6 at the start | constant cheeses in play |
 | cheeseRespawnDelay | 3-10 | turns from delivery/loss to the new cheese |
 
 ## Houses (`sim/mapgen.js`)
 - Layout is recursive division (rooms + 1-tile doorways) plus random extra doorways for loops. Real
   houses may look different (open plans, pillars, irregular rooms). **guess**
-- Sizes: cottage 15-21 x 11-15 (real 19x13), kitchen 23-27 x 15-19 (real 25x17), pantry 19-31 x 13-21, ranch 25-37 x 15-23, mansion 29-41 x 21-31. **guess**
-- Holes: cottage 3-5 (real 4), kitchen 4 (real 4), mansion 3-5, pantry 4-7, ranch 8-14; at least 2. Holes never touch each other
+- Sizes: cottage 17-21 x 11-15, kitchen 23-27 x 15-19, pantry 23-27 x 15-19, mansion 27-31 x 17-21, ranch 29-33 x 13-17.
+  Live (32 houses) had one size per kind: cottage 19x13, kitchen 25x17, pantry 25x17, mansion 29x19, ranch 31x15.
+- Holes: cottage 4, kitchen 4, mansion 3, pantry 4, ranch 8 (as live); at least 2. Holes never touch each other
   and are spread out. **guess**
-- Tables: 2-7% of floor, pantry 15-25%, in clusters of 1-4; never on a hole entrance. **guess**
+- Tables (share of floor): cottage 5-7%, kitchen 4-6%, pantry 8-11%, mansion 4-6%, ranch 2-4% (live: 6, 4.7, 9.5, 5.1, 2.9%),
+  in clusters of 1-4; never on a hole entrance. **guess** (clusters)
 - Border is wall (or hole). Every floor tile is reachable; every hole has exactly one floor/table
   neighbour, its entrance. **rules** (entrance), **guess** (the rest)
 

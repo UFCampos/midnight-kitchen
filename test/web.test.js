@@ -237,7 +237,7 @@ test('the dev server only serves web/ and sim/', () => {
 
 test('built-in bots: only the starter and the reference bots, never ours', () => {
   const index = JSON.parse(fs.readFileSync(path.join(WEB, 'bots/index.json'), 'utf8'));
-  assert.deepEqual(index.map((b) => b.id), ['starter', 'greedy', 'random', 'camper', 'juker', 'idle']);
+  assert.deepEqual(index.map((b) => b.id), ['starter', 'greedy', 'random', 'camper', 'juker', 'timid', 'idle']);
   for (const bot of index) {
     assert.ok(fs.existsSync(path.join(WEB, 'bots', bot.url)), bot.url);
     // Our bot and its frozen versions (sim/bots/v1.js, ...) are never published.

@@ -23,10 +23,7 @@ Each entry: version, date, one-line changelog sent to the site, local evidence, 
 
 Known weakness: the cat still can't catch a mouse that sidesteps it (juker).
 
-**Live result** (19 house pairs, `replays/live/`, details in `docs/REPLAY_ANALYSIS.md` "Live round 2"): won 5 pairs.
-- **Mouse:** 16.1-15.8 per game (v1: 9.3-20.0). It delivers 5.4 per game and hides 160 turns, against 285 for v1.
-- **Cat:** 11.9-22.4 per game, still the weak side.
-- **Problems found:** a 0-25 loss to a camping cat (Imanol-Meowtel), because the 15-turn cap tunnels instead of going out; and one out-of-time game on a mansion.
+**Live result:** _pending._
 
 ## v1 (2026-11-25)
 

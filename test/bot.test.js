@@ -98,6 +98,41 @@ test('mouse flees from an adjacent cat', () => {
   assert.ok(manhattan(after(me, action), cat) >= 2, `moved ${moveOf(action)}`);
 });
 
+test('mouse in cheap mode (game time budget spent) still flees an adjacent cat', () => {
+  // A negative budget means "already spent": the guard puts the bot in cheap mode from turn 1.
+  const bot = createBot({ role: 'mouse', map: ROOM, rules: { ...RULES, gameTimeMs: -1 } });
+  const me = [4, 3];
+  const cat = [3, 3];
+  const action = bot(mouseObs({ cat: { x: cat[0], y: cat[1], facing: 'E', stamina: 10 }, bell: 1 }, { x: me[0], y: me[1] }));
+  assert.match(action.debug, /cheap mode/);
+  assert.ok(manhattan(after(me, action), cat) >= 2, `moved ${moveOf(action)}`);
+});
+
+test('mouse does not hide forever from a cat that keeps ringing nearby: it goes out, it does not tunnel', () => {
+  // Two holes; the cat is heard 3 tiles away every turn (a camper never moves). After the
+  // 15-turn cap the mouse must leave for the cheese, not tunnel (tunnelling counts as hidden).
+  const map = mapFromRows([
+    '####H####',
+    '#.......#',
+    '#.......#',
+    '#.......#',
+    '#.......#',
+    '#.......#',
+    '####H####',
+  ]);
+  const bot = createBot({ role: 'mouse', map, rules: RULES });
+  let left = -1;
+  for (let turn = 1; turn <= 20 && left < 0; turn++) {
+    const action = bot(mouseObs({ turn, bell: 3, cheese: [[4, 3]] }, { x: 4, y: 0, inHole: 0 }));
+    assert.equal(action.tunnel, undefined, `turn ${turn}: ${action.debug}`);
+    if (moveOf(action) !== 'STAY') left = turn;
+  }
+  assert.ok(left > 0 && left <= 17, `left the hole at turn ${left}`);
+  // Next turn, at the door with the same bell: keep going (v2 turned straight back in).
+  const next = bot(mouseObs({ turn: left + 1, bell: 3, cheese: [[4, 3]] }, { x: 4, y: 1 }));
+  assert.equal(moveOf(next), 'S', next.debug);
+});
+
 test('mouse heads to the cheese when no cat is around', () => {
   const action = mouseBot()(mouseObs({ cheese: [[6, 5]] }, { x: 1, y: 5 }));
   assert.equal(moveOf(action), 'E');

@@ -33,28 +33,25 @@ const real = (min, max) => ({ min, max, int: false });
 
 /** Ranges shared by every kind of house. */
 const BASE_RANGES = {
-  catViewRange: int(5, 8),
+  catViewRange: int(5, 9),         // live: 5-9 in every kind (rules.catVisionRange)
   catNearRange: real(1.5, 2.5),
-  mouseViewRange: int(3, 5),       // real: 4 in both replayed houses (exposed as rules.mouseVisionRange)
+  mouseViewRange: int(4, 6),       // live: 4-6 (rules.mouseVisionRange)
   tableSpotChance: real(0.1, 0.35),
   scentDecay: real(0.04, 0.12),
   smellRange: real(2, 4),
-  bellRange: real(6, 11),
+  bellRange: real(20, 30),         // live: our mouse heard the cat up to 21-23.5 away in every kind, about the house diagonal
   bellNoise: real(0.5, 1.5),
   sprintBellBonus: real(3, 6),
-  staminaMax: int(20, 32),         // real: 23, 30 (exposed as rules.catStaminaMax)
+  staminaMax: int(22, 40),         // live: 22-40 (rules.catStaminaMax)
   staminaRegen: real(1, 1),        // real: exactly 1 per turn without a sprint
   heavyChance: real(0.2, 0.5),
   tunnelTurnsPerTile: real(0.15, 0.4),
-  cheeseCount: int(5, 6),          // real: 5 (cottage), 6 (kitchen)
+  cheeseCount: int(3, 6),          // live: 3-6 at the start
   cheeseRespawnDelay: int(3, 10),
 };
 
 /** Per-kind tweaks on top of BASE_RANGES. */
 const KIND_RANGES = {
-  cottage: { catViewRange: int(5, 8) },  // real: 7
-  kitchen: { catViewRange: int(5, 7) },  // real: 6
-  mansion: { catViewRange: int(6, 10) },
   ranch: { tunnelTurnsPerTile: real(0.1, 0.3) },
   pantry: { tableSpotChance: real(0.1, 0.25) },
 };
@@ -69,12 +66,13 @@ const KIND_RANGES = {
  *  - tableDensity:   share of floor tiles that become tables
  */
 const LAYOUT_RANGES = {
-  cottage: { width: int(15, 21), height: int(11, 15), roomMin: int(3, 4), roomStopChance: real(0.2, 0.4), extraDoorChance: real(0.04, 0.1), holes: int(3, 5), tableDensity: real(0.03, 0.07) },
+  // live sizes (one per kind in 32 houses): cottage 19x13, kitchen 25x17, pantry 25x17, mansion 29x19, ranch 31x15
+  cottage: { width: int(17, 21), height: int(11, 15), roomMin: int(3, 4), roomStopChance: real(0.2, 0.4), extraDoorChance: real(0.04, 0.1), holes: int(4, 4), tableDensity: real(0.05, 0.07) },
   // real kitchen: 25x17, 4 holes, a few big rooms, ~5% tables
-  kitchen: { width: int(23, 27), height: int(15, 19), roomMin: int(4, 5), roomStopChance: real(0.3, 0.5), extraDoorChance: real(0.06, 0.12), holes: int(4, 4), tableDensity: real(0.04, 0.07) },
-  mansion: { width: int(29, 41), height: int(21, 31), roomMin: int(3, 5), roomStopChance: real(0.1, 0.3), extraDoorChance: real(0.03, 0.07), holes: int(3, 5), tableDensity: real(0.02, 0.05) },
-  ranch: { width: int(25, 37), height: int(15, 23), roomMin: int(3, 5), roomStopChance: real(0.2, 0.5), extraDoorChance: real(0.05, 0.1), holes: int(8, 14), tableDensity: real(0.02, 0.05) },
-  pantry: { width: int(19, 31), height: int(13, 21), roomMin: int(3, 4), roomStopChance: real(0.2, 0.4), extraDoorChance: real(0.05, 0.1), holes: int(4, 7), tableDensity: real(0.15, 0.25) },
+  kitchen: { width: int(23, 27), height: int(15, 19), roomMin: int(4, 5), roomStopChance: real(0.3, 0.5), extraDoorChance: real(0.06, 0.12), holes: int(4, 4), tableDensity: real(0.04, 0.06) },
+  mansion: { width: int(27, 31), height: int(17, 21), roomMin: int(3, 5), roomStopChance: real(0.1, 0.3), extraDoorChance: real(0.03, 0.07), holes: int(3, 3), tableDensity: real(0.04, 0.06) },
+  ranch: { width: int(29, 33), height: int(13, 17), roomMin: int(3, 5), roomStopChance: real(0.2, 0.5), extraDoorChance: real(0.05, 0.1), holes: int(8, 8), tableDensity: real(0.02, 0.04) },
+  pantry: { width: int(23, 27), height: int(15, 19), roomMin: int(3, 4), roomStopChance: real(0.2, 0.4), extraDoorChance: real(0.05, 0.1), holes: int(4, 4), tableDensity: real(0.08, 0.11) },
 };
 
 function sampleRange(rng, range) {
