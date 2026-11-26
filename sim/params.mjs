@@ -17,7 +17,7 @@ const real = (min, max) => ({ min, max, int: false });
  * @property {number} catNearRange        radius the cat sees all around itself (Euclidean)
  * @property {number} mouseViewRange      radius the mouse sees all around itself (Euclidean)
  * @property {number} tableSpotChance     chance per turn the cat spots a visible mouse on a table tile
- * @property {number} scentDecay          scent strength lost per turn (linear, 1 -> 0)
+ * @property {number} scentKeep           share of its strength a scent mark keeps each turn (1 when fresh)
  * @property {number} smellRange          radius around the cat where scent is reported (Euclidean)
  * @property {number} bellRange           max distance the mouse hears the bell (Euclidean)
  * @property {number} bellNoise           bell reading = true distance + uniform(-bellNoise, +bellNoise)
@@ -37,8 +37,8 @@ const BASE_RANGES = {
   catNearRange: real(1.5, 1.5),     // live: the cat also sees its 8 neighbours (radius 1.42-2), nothing farther behind
   mouseViewRange: int(4, 6),       // live: 4-6 (rules.mouseVisionRange)
   tableSpotChance: real(0.25, 0.45), // live: a mouse on a table in sight was seen 83 of 240 turns (0.35)
-  scentDecay: real(0.015, 0.06),    // live: our cat's estimate 0.03 (0.01-0.08); same estimator reads 0.07 in the old sim
-  smellRange: real(2, 4),
+  scentKeep: real(0.83, 0.89),       // multiplicative; live fit 0.85-0.88 (replaying our cat, docs/SIM_FIDELITY.md)
+  smellRange: real(2, 2),           // live fit: 2 (Euclidean, walls don't block)
   bellRange: real(20, 30),         // live: our mouse heard the cat up to 21-23.5 away in every kind, about the house diagonal
   bellNoise: real(2.5, 3),          // sd of Gaussian noise; live: unbiased, sd 2.75 at every distance
   sprintBellBonus: real(3, 6),

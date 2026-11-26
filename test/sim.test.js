@@ -27,7 +27,7 @@ const ROOM = buildMap([
 function testParams(overrides = {}) {
   return {
     catViewRange: 5, catNearRange: 1.5, mouseViewRange: 4, tableSpotChance: 0,
-    scentDecay: 0.1, smellRange: 3, bellRange: 100, bellNoise: 0, sprintBellBonus: 2,
+    scentKeep: 0.9, smellRange: 3, bellRange: 100, bellNoise: 0, sprintBellBonus: 2,
     staminaMax: 10, sprintCost: 3, staminaRegen: 1, heavyChance: 0,
     tunnelTurnsPerTile: 0.5, cheeseCount: 1, cheeseRespawnDelay: 5,
     ...overrides,
@@ -292,7 +292,7 @@ test('vision: the cat sees to its sides (as measured live), not behind beyond it
   assert.deepEqual(neighbour.catObs[0].mouse, { x: 2, y: 3, carrying: false });
 });
 
-test('scent: strength 1 where the mouse just was, fading each turn', () => {
+test('scent: strength 1 where the mouse just was, fading by scentKeep each turn', () => {
   const r = play({
     start: { cat: { x: 1, y: 2 }, mouse: { x: 3, y: 2 } },
     mouse: ['E', 'E'],

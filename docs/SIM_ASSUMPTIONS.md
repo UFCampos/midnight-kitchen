@@ -27,8 +27,8 @@ view ranges, bell range, house sizes, holes and tables. The other ranges are sti
 | catNearRange | 1.5 (**measured**: the 8 neighbours, nothing farther behind) | Euclidean radius seen all around the cat |
 | mouseViewRange | 4-6 (integer); live 4-6 | Euclidean radius seen all around the mouse |
 | tableSpotChance | 0.25-0.45 (**measured** 0.35: 83 of 240 turns) | per-turn chance to spot a visible mouse on a table |
-| scentDecay | 0.015-0.06 (**measured** via our cat's estimate: 0.03 live vs 0.07 in the old sim) | strength lost per turn, linear |
-| smellRange | 2-4 | Euclidean radius of reported scent |
+| scentKeep | 0.83-0.89 (**measured**: replaying our cat fits 0.85-0.88) | share of strength a mark keeps per turn (multiplicative) |
+| smellRange | 2 (**measured**) | Euclidean radius of reported scent |
 | bellRange | 20-30; live: heard up to 21-23.5 in every kind (about the house diagonal: maybe unlimited) | max Euclidean distance the bell is heard |
 | bellNoise | 2.5-3 (**measured** sd 2.75, unbiased, same at every distance) | sd of the Gaussian noise added to the bell distance |
 | sprintBellBonus | 3-6 | extra bell range the turn after a sprint |
@@ -84,7 +84,7 @@ view ranges, bell range, house sizes, holes and tables. The other ranges are sti
 - `visible` includes wall tiles in view. **guess**
 - A mouse on a table tile in view is spotted with probability tableSpotChance, rolled each turn,
   also when adjacent. **measured** (0.35)
-- Scent: the mouse marks the tile it ends each turn on. Strength = `1 - age * scentDecay`, age 0
+- Scent: the mouse marks the tile it ends each turn on. Strength = `scentKeep ^ age` (**measured**), age 0
   for last turn's tile; tiles at 0 or less are dropped; 2 decimals. Reported for tiles within
   smellRange (Euclidean) of the cat; **walls do not block smell**. **guess**
 

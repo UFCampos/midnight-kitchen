@@ -214,12 +214,12 @@ export class LegView {
 
   /**
    * Rebuilds the engine's scent map as it was at the start of turn t: for every tile, the last
-   * turn (before t) the mouse ended on it while outside holes. Marks older than 1 / scentDecay
-   * turns have faded, so only that window is replayed.
+   * turn (before t) the mouse ended on it while outside holes. A mark keeps scentKeep of its
+   * strength per turn and is gone once it rounds to 0 (below 0.005), so only that window is replayed.
    */
   scentMarksAt(t) {
     const marks = new Int32Array(this.map.width * this.map.height).fill(NO_SCENT);
-    const window = Math.ceil(1 / this.params.scentDecay) + 1;
+    const window = Math.ceil(Math.log(0.005) / Math.log(this.params.scentKeep)) + 1;
     for (let s = Math.max(1, t - window); s <= t - 1; s++) {
       const spot = this.scentSpot(this.turns[s - 1]);
       if (spot) marks[this.grid.key(spot.x, spot.y)] = s;

@@ -90,10 +90,13 @@ function mouseVisibleKeys(grid, mouse, params) {
 
 /**
  * Strength of a scent mark at the start of `turn`, for a mouse that ended turn `leftOn` there.
- * ASSUMPTION: linear, 1 - age * scentDecay, age 0 = the mouse ended last turn there. 2 decimals.
+ * Multiplicative: scentKeep^age, age 0 = the mouse ended last turn there. 2 decimals.
+ * Measured live (docs/SIM_FIDELITY.md): our cat's own decay estimate starts near 0.2 on a fresh trail
+ * and falls to 0.02 as it ages, which a linear fade cannot do; replaying our cat with x0.85-0.88 per
+ * turn and a smell range of 2 reproduces its live decisions best.
  */
 function scentStrength(params, leftOn, turn) {
-  return round2(1 - (turn - 1 - leftOn) * params.scentDecay);
+  return round2(params.scentKeep ** (turn - 1 - leftOn));
 }
 
 /**
