@@ -42,6 +42,7 @@ function hashSeed(...parts) {
  * @property {(lo: number, hi: number) => number} float   float in [lo, hi)
  * @property {(lo: number, hi: number) => number} int     integer in [lo, hi], both ends included
  * @property {(p: number) => boolean} chance          true with probability p
+ * @property {() => number} normal                   standard normal (mean 0, sd 1), Box-Muller
  * @property {<T>(items: T[]) => T} pick              one random element
  * @property {<T>(items: T[]) => T[]} shuffle         shuffles in place and returns the array
  */
@@ -54,6 +55,7 @@ function createRng(seed) {
     float: (lo, hi) => lo + (hi - lo) * next(),
     int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
     chance: (p) => next() < p,
+    normal: () => Math.sqrt(-2 * Math.log(1 - next())) * Math.cos(2 * Math.PI * next()),
     pick: (items) => items[Math.floor(next() * items.length)],
     shuffle(items) {
       for (let i = items.length - 1; i > 0; i--) {

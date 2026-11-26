@@ -42,15 +42,19 @@ const now = () => performance.now();
 // ---------------------------------------------------------------- vision
 
 /**
- * Tiles the cat sees: a 90-degree cone in front (forward distance 1..catViewRange, sideways
- * offset <= forward distance) plus a disc of radius catNearRange all around. Line of sight
- * is blocked by walls and holes.
+ * Tiles the cat sees: everything in front of it or to its sides (forward offset >= 0) within
+ * Euclidean catViewRange, plus a disc of radius catNearRange all around (the 8 neighbours).
+ * Line of sight is blocked by walls and holes.
+ * Measured on 22,800 live turns of our cat (docs/SIM_FIDELITY.md): this model explains every
+ * sighting; the 90-degree cone the sim used before missed 987 of them (e.g. facing E, it sees a
+ * mouse 8 tiles due north).
  * @returns {number[]} tile keys
  */
 function catVisibleKeys(grid, cat, params) {
   const { dx: fx, dy: fy } = DIRS[cat.facing];
   const reach = Math.ceil(Math.max(params.catViewRange, params.catNearRange));
   const near2 = params.catNearRange * params.catNearRange;
+  const range2 = params.catViewRange * params.catViewRange;
   const keys = [];
   for (let dy = -reach; dy <= reach; dy++) {
     for (let dx = -reach; dx <= reach; dx++) {
@@ -58,10 +62,9 @@ function catVisibleKeys(grid, cat, params) {
       const y = cat.y + dy;
       if (!grid.inBounds(x, y)) continue;
       const forward = dx * fx + dy * fy;
-      const sideways = Math.abs(dx * fy - dy * fx);
-      const inCone = forward >= 1 && forward <= params.catViewRange && sideways <= forward;
+      const inFront = forward >= 0 && dx * dx + dy * dy <= range2;
       const inNear = dx * dx + dy * dy <= near2;
-      if ((inCone || inNear) && hasLineOfSight(grid, cat.x, cat.y, x, y)) keys.push(grid.key(x, y));
+      if ((inFront || inNear) && hasLineOfSight(grid, cat.x, cat.y, x, y)) keys.push(grid.key(x, y));
     }
   }
   return keys;
@@ -87,10 +90,13 @@ function mouseVisibleKeys(grid, mouse, params) {
 
 /**
  * Strength of a scent mark at the start of `turn`, for a mouse that ended turn `leftOn` there.
- * ASSUMPTION: linear, 1 - age * scentDecay, age 0 = the mouse ended last turn there. 2 decimals.
+ * Multiplicative: scentKeep^age, age 0 = the mouse ended last turn there. 2 decimals.
+ * Measured live (docs/SIM_FIDELITY.md): our cat's own decay estimate starts near 0.2 on a fresh trail
+ * and falls to 0.02 as it ages, which a linear fade cannot do; replaying our cat with x0.85-0.88 per
+ * turn and a smell range of 2 reproduces its live decisions best.
  */
 function scentStrength(params, leftOn, turn) {
-  return round2(1 - (turn - 1 - leftOn) * params.scentDecay);
+  return round2(params.scentKeep ** (turn - 1 - leftOn));
 }
 
 /**
@@ -504,14 +510,15 @@ class Leg {
     const visibleKeys = tunneling ? [] : mouseVisibleKeys(grid, mouse, params);
     const sawCat = !tunneling && visibleKeys.includes(grid.key(cat.x, cat.y));
 
-    // ASSUMPTION: bell = Euclidean distance + uniform noise, heard up to bellRange
+    // bell = Euclidean distance + Gaussian noise (sd bellNoise), heard up to bellRange
     // (+ sprintBellBonus right after a sprint); silent while tunneling, audible inside holes.
+    // Measured live: unbiased, sd ~2.75 at every distance (docs/SIM_FIDELITY.md).
     let bell = null;
     if (!tunneling) {
       const distance = Math.hypot(cat.x - mouse.x, cat.y - mouse.y);
       const range = params.bellRange + (cat.sprinted ? params.sprintBellBonus : 0);
       if (distance <= range) {
-        bell = round1(Math.max(0, distance + this.rng.float(-params.bellNoise, params.bellNoise)));
+        bell = round1(Math.max(0, distance + this.rng.normal() * params.bellNoise));
       }
     }
 
@@ -726,9 +733,12 @@ class Leg {
   }
 }
 
-/** Tunnel trip length between every pair of holes: ceil(Euclidean distance * turnsPerTile), at least 1. */
+/**
+ * Tunnel trip length between every pair of holes: ceil(Manhattan distance * turnsPerTile), at least 1.
+ * Measured live: Manhattan fits 54 of 56 houses, Euclidean only 8 (docs/SIM_FIDELITY.md).
+ */
 function tunnelDurations(holes, turnsPerTile) {
-  return holes.map((a) => holes.map((b) => Math.max(1, Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) * turnsPerTile))));
+  return holes.map((a) => holes.map((b) => Math.max(1, Math.ceil((Math.abs(a.x - b.x) + Math.abs(a.y - b.y)) * turnsPerTile))));
 }
 
 /**

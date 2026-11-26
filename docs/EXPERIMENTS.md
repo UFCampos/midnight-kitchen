@@ -132,3 +132,71 @@ Time: tight budget (1000 ms per game, cat heard from anywhere, idle cat): v2 run
 camping variants were worse than v2's hunter in the sim, because camping only pays against timid mice and v2
 already takes the full tax from those. Open: a cat that switches to camping only after it has seen the rival
 mouse hide a lot (opponent modelling), and planning around a seen camper's cone (3c, not tried).
+
+
+## v4 (2026-11-26): simulator fidelity first
+Live, v3 did worse than the simulator predicted (25 v3 houses: 4W/19L; the sim said its mouse beat v2's).
+This round measured the simulator against every live log first. Full write-up: `docs/SIM_FIDELITY.md`;
+tools: `scripts/replay-stats.js`, `replay-check.js`, `live-vs-sim.js`, `ordering-check.js`. v3 frozen as
+`sim/bots/v3.js`; which version played each live house: `replays/versions.json` (found by replay).
+
+### Simulator fixes (114 live legs, 57 houses)
+| # | Change | Evidence | Kept? |
+|---|--------|----------|-------|
+| F1 | Cat vision: front half-plane (forward >= 0) within Euclidean range + the 8 neighbours, instead of a 90-degree cone | our cat's live sightings vs prediction: cone missed 987, half-plane misses 0 (the 157 extra predictions are all mice on tables) | ✅ |
+| F2 | Bell noise Gaussian, sd 2.5-3 (was uniform +-0.5-1.5) | first reading of each live game (unbiased): mean -0.07, sd 2.75, same at every distance | ✅ |
+| F3 | Tunnel trips ceil(Manhattan x k), k 0.17-0.33 (was Euclidean) | consistent in 54/56 houses (Euclidean 8/56) | ✅ |
+| F4 | Heavy 0.15-0.35, respawn 5-12, table spotting 0.25-0.45, near radius 1.5, one house size per kind | per-house fits (both legs of a house agree on heavy; respawn constant per house) | ✅ |
+| F5 | Scent multiplicative x0.83-0.89 per turn, smell range 2 (was linear) | replaying our cat on live obs: decision agreement 78% (linear) -> 90%; its decay estimate tracks the live one within 0.006 | ✅ |
+| — | Replay check of our bot on rebuilt live observations | 100% same decision where no per-turn noise applies (cat with the mouse in sight, mouse tunnelling); 88-94% overall; no field-shape or timing difference found | — |
+
+### Opponent models (validated on the real houses with `live-vs-sim.js`)
+| # | Model change | Result (live vs sim, same houses) | Kept? |
+|---|--------------|-----------------------------------|-------|
+| O1 | `agustin-like` / `timothy-like` cats: post closest to all cheese and entrances (median rank 0.02-0.04 among live posts), look sweep, chase, rush to pickup/drop events | cats close vs our mouse (APaggi 0-22.7 vs 0-26, Imanol 6.3-23.3 vs 7-27); first pro mouse hid 170-270 turns (live 51-109) | ✅ |
+| O2 | Mouse: flee into a hole and tunnel to the hole farthest from the cat (Timothy's mouse) | hid more: 2,911 of 3,727 hidden turns in tunnels (28 trips/leg; live 5-16) | → O3 |
+| O3 | Mouse: count the trip time before tunnelling for cheese | hidden 136-166, caught 1-3.6 (live 0-1) | ✅ |
+| O4 | Mouse: flee to the hole it reaches first, else step away | caught 3.7-4.8: worse | → O5 |
+| O5 | Mouse: carriers keep going home, cat counted at sprint speed, skip cheese near a seen cat | caught 3.1-5.0 | ✅ |
+| O6 | Mouse: a carrier that sees the cat reroutes to the safest hole | no gain (caught 2.3-5.9); mouse model left here, **still too weak vs our cat** (our cat 20-25/leg in sim, 3-8 live) | ✅ (limit documented) |
+| O7 | Cats: shadow a fleeing mouse, sprint onto the tile it moves to (22 of v3's 61 live catches; none in the old sim) | Bruno 14.5-27.3 (live 9-27), Imanol 11.7-25.8 (7-27) | ✅ |
+| O8 | Door camping (`apaggi-like`): camp the door of the hole the mouse is known to be in | APaggi 0.0-25.3, hidden 388 (live 0-26, 395). Bruno as a door camper: far too easy (28.5-20.7): he hunts, stays `agustin-like` | ✅ apaggi only |
+
+### Ordering check: does the sim rank v2 and v3 like the live games? (`ordering-check.js`)
+Live: v2's mouse 17.0-15.3 per leg, v3's 13.8-18.0 (different houses and opponents; same opponent and
+house kind: 2-2). Every live leg played by v2 or v3, replayed by both on the same house and start:
+
+| Houses played live by | Legs | Live | Sim v2 | Sim v3 | Sim v3 - v2 (paired) |
+|---|---|---|---|---|---|
+| v2 | 18 | +1.7 ±4.6 | -7.2 ±6.4 | -5.6 ±5.5 | +1.7 ±2.8 |
+| v3 | 24 | -4.2 ±6.7 | -5.2 ±6.3 | -2.7 ±5.0 | +2.5 ±3.9 |
+
+**Not reproduced.** The sim reproduces v3 being caught more by the top cats (Agustin 5.1 vs 3.1 per leg,
+Imanol 3.8 vs 2.4) but nets v3 slightly ahead (not significant); the live gap (-5.9) is unpaired and its
+95% interval is about ±8. Checked and ruled out as the cause: v3's cheap mode (1.6% of its live turns,
+none in the cottages where it lost worst); door campers (only APaggi does it, and that game was v1's).
+Gains below are therefore backed by live evidence first and the sim second.
+
+### Bot experiments (matrix: v3, v2, agustin-like, timothy-like, apaggi-like, greedy; 150 houses; seeds 1 / 2)
+| Date | Idea | vs v3 | vs v2 | vs agustin-like | vs timothy-like | vs apaggi-like | vs greedy | Kept? |
+|------|------|-------|-------|-----------------|-----------------|----------------|-----------|-------|
+| 2026-11-26 | **Baseline v3** | −0.11 / −0.03 | +0.99 / +0.79 | −2.04 / −1.28 | +7.98 / +5.37 | +16.64 / +18.31 | +24.06 / +21.59 | — |
+| 2026-11-26 | **V4-M1 Mouse: its model of the world matches the measured one.** Bell readings trusted to ±4.5 tiles (live noise sd 2.75; it used ±1.5, so the true cat was outside its ring on most readings), and a seen cat watches its whole front half-plane up to `rules.catVisionRange` (it assumed a 90-degree cone of 6 tiles). | +2.24 / +0.61 | +3.10 / +1.47 | −1.17 / −1.17 | +7.07 / +9.89 | — | +25.76 / +24.99 | ✅ (with M2) |
+| 2026-11-26 | **V4-M2 Mouse: no pickup a seen cat can reach in 5 steps.** Live (Imanol, Bruno): pick up 1-3 tiles from a cat in sight, drop at once, pick up again... caught; v3's 5-turn drop cooldown did not stop it. On M1. | **+2.35 / +2.67** | **+3.51 / +3.02** | **+1.98 / +0.24** | +7.37 / +8.71 | **+19.27 / +21.25** | +24.85 / +25.15 | ✅ |
+| 2026-11-26 | **V4-M3 Mouse: fed up and the cat camps our door: tunnel away** (v2 did, v3 stopped). On M1+M2. | +2.08 / +2.11 | +3.32 / +3.19 | +1.74 / +0.13 | +7.58 / +8.41 | +19.39 / +20.42 | +25.71 / +25.25 | ❌ neutral (−0.8..+0.9); no live v3 game shows the failure |
+| 2026-11-26 | **V4-C1 Cat: a fleeing mouse keeps its direction** (that reply counts 3x when choosing a pounce, like the top cats' shadow-and-sprint). On v3. | −0.40 / −0.21 | +1.53 / +0.99 | −1.59 / −1.43 | +7.35 / +5.33 | — | +23.96 / +21.61 | ❌ neutral (±0.6) |
+
+**v4 = v3 + V4-M1 + V4-M2** (cat unchanged). Against v3's baseline it wins 11 of 12 matrix runs (about
++2.3 per house). On the real houses against the player models (`live-vs-sim.js --bot`, our mouse legs,
+4 seeds): Agustin 16.5-21.0 (v3: 12.8-24.7), Imanol 16.8-18.9 (17.3-25.0), Bruno 16.5-22.1 (18.0-24.4),
+Timothy 9.8-15.7 (12.5-15.1), APaggi 2.3-17.3 (7.5-16.3). **Paired on all 57 live houses our mouse played**
+(same house and start, both bots, models or `agustin-like` for the rest, 3 seeds): v3 −4.3 ±3.0 per leg
+(live, all versions: −4.4 ±3.7), v4 −1.2 ±2.8, **v4 − v3 = +3.0 ±2.4**. `npm run check`: mansion mouse
+act avg 1.26 ms, max 5.9 ms.
+
+**Takeaways.** The simulator was wrong where it mattered most for the mouse: the cat sees twice the area
+it assumed and the bell is three times noisier. Our mouse made the same two mistakes about the real game,
+which a replay of its own live decisions exposed. The opponent models now reproduce the top cats on the
+real houses within a few points, but not yet the top mice, and the sim still does not rank v2 above v3
+as the (inconclusive) live numbers do. Open: a stronger mouse model (real mice keep our cat out of sight
+using the bell), more models from the logs, and the v2/v3 gap.

@@ -16,33 +16,35 @@ Status legend: **guess** = no evidence yet, **rules** = directly from RULES.md.
 | width, height, catVisionRange, mouseVisionRange, catStaminaMax | per house (= map size, catViewRange, mouseViewRange, staminaMax) | measured (replay headers) |
 
 ## Hidden house parameters (`sim/params.mjs`)
+Status **measured** = fitted on live logs with `scripts/replay-stats.js` (see `docs/SIM_FIDELITY.md`, 2026-11-26).
 Calibrated 2026-11-25 against 4 real meow.tel turn logs (`replays/`), then again against 64 live logs
 (`replays/live/`, "Live round 2" in `docs/REPLAY_ANALYSIS.md`): stamina, sprint cost, regen, cheese count,
 view ranges, bell range, house sizes, holes and tables. The other ranges are still guesses. Per-kind overrides in `KIND_RANGES`; layout knobs in `LAYOUT_RANGES`.
 
 | Param | Range | How the engine uses it |
 |---|---|---|
-| catViewRange | 5-9 for every kind; live 5-9 | forward reach of the vision cone |
-| catNearRange | 1.5-2.5 | Euclidean radius seen all around the cat |
+| catViewRange | 5-9 for every kind; live 5-9 | Euclidean reach of what the cat sees in front and to its sides |
+| catNearRange | 1.5 (**measured**: the 8 neighbours, nothing farther behind) | Euclidean radius seen all around the cat |
 | mouseViewRange | 4-6 (integer); live 4-6 | Euclidean radius seen all around the mouse |
-| tableSpotChance | 0.1-0.35 (pantry 0.1-0.25) | per-turn chance to spot a visible mouse on a table |
-| scentDecay | 0.04-0.12 | strength lost per turn, linear |
-| smellRange | 2-4 | Euclidean radius of reported scent |
+| tableSpotChance | 0.25-0.45 (**measured** 0.35: 83 of 240 turns) | per-turn chance to spot a visible mouse on a table |
+| scentKeep | 0.83-0.89 (**measured**: replaying our cat fits 0.85-0.88) | share of strength a mark keeps per turn (multiplicative) |
+| smellRange | 2 (**measured**) | Euclidean radius of reported scent |
 | bellRange | 20-30; live: heard up to 21-23.5 in every kind (about the house diagonal: maybe unlimited) | max Euclidean distance the bell is heard |
-| bellNoise | 0.5-1.5 | uniform noise added to the bell distance |
+| bellNoise | 2.5-3 (**measured** sd 2.75, unbiased, same at every distance) | sd of the Gaussian noise added to the bell distance |
 | sprintBellBonus | 3-6 | extra bell range the turn after a sprint |
 | staminaMax | 22-40; live 22-40 | starting and max stamina |
 | sprintCost | round(staminaMax / 5); real 5 (max 23), 6 (max 30) | stamina per sprint |
 | staminaRegen | 1; real exactly 1 | stamina per turn without a sprint |
-| heavyChance | 0.2-0.5 | per-turn chance a carrying mouse can't move |
-| tunnelTurnsPerTile | 0.15-0.4 (ranch 0.1-0.3) | trip = ceil(Euclidean hole distance x this), min 1 |
+| heavyChance | 0.15-0.35 (**measured** 0.18-0.33 per house) | per-turn chance a carrying mouse can't move |
+| tunnelTurnsPerTile | 0.17-0.33 (**measured**) | trip = ceil(Manhattan hole distance x this), min 1 (Manhattan fits 54/56 live houses, Euclidean 8) |
 | cheeseCount | 3-6 for every kind; live 3-6 at the start | constant cheeses in play |
-| cheeseRespawnDelay | 3-10 | turns from delivery/loss to the new cheese |
+| cheeseRespawnDelay | 5-12 (**measured**: one value per house) | turns from delivery/loss to the new cheese |
 
 ## Houses (`sim/mapgen.js`)
 - Layout is recursive division (rooms + 1-tile doorways) plus random extra doorways for loops. Real
   houses may look different (open plans, pillars, irregular rooms). **guess**
-- Sizes: cottage 17-21 x 11-15, kitchen 23-27 x 15-19, pantry 23-27 x 15-19, mansion 27-31 x 17-21, ranch 29-33 x 13-17.
+- Sizes (**measured**: 57 live houses, every one a different layout, always this size per kind): cottage 19x13,
+  kitchen 25x17, pantry 25x17, mansion 29x19, ranch 31x15.
   Live (32 houses) had one size per kind: cottage 19x13, kitchen 25x17, pantry 25x17, mansion 29x19, ranch 31x15.
 - Holes: cottage 4, kitchen 4, mansion 3, pantry 4, ranch 8 (as live); at least 2. Holes never touch each other
   and are spread out. **guess**
@@ -74,21 +76,23 @@ view ranges, bell range, house sizes, holes and tables. The other ranges are sti
   after one tile and still pays. A sprint into a wall straight away costs nothing. **guess**
 - Stamina regenerates `staminaRegen` on every turn without a sprint (including failed sprints),
   capped at `staminaMax`; reported with 2 decimals. **guess**
-- Vision: cone = tiles with forward distance 1..catViewRange and sideways offset <= forward
-  distance (90 degrees); plus a disc of radius catNearRange. **guess**
+- Vision: every tile in front of the cat or to its sides (forward offset >= 0) within Euclidean
+  catViewRange, plus a disc of radius catNearRange. **measured** (explains all 22,800 live turns of our cat;
+  the old 90-degree cone missed 987 sightings).
 - Line of sight: Bresenham line; walls and holes between the two ends block it. The blocking tile
   itself is listed in `visible`. Floor and tables don't block. **rules** (walls/holes block) / **guess** (algorithm)
 - `visible` includes wall tiles in view. **guess**
 - A mouse on a table tile in view is spotted with probability tableSpotChance, rolled each turn,
-  also when adjacent. **guess**
-- Scent: the mouse marks the tile it ends each turn on. Strength = `1 - age * scentDecay`, age 0
+  also when adjacent. **measured** (0.35)
+- Scent: the mouse marks the tile it ends each turn on. Strength = `scentKeep ^ age` (**measured**), age 0
   for last turn's tile; tiles at 0 or less are dropped; 2 decimals. Reported for tiles within
   smellRange (Euclidean) of the cat; **walls do not block smell**. **guess**
 
 ## Mouse
 - Vision: disc of radius mouseViewRange with the same line of sight. From inside a hole it sees out
-  through the entrance. Empty while tunneling. **rules** (tunnel) / **guess** (rest)
-- Bell: `round1(max(0, euclidean distance + uniform(-bellNoise, bellNoise)))` if the distance is
+  through the entrance. Empty while tunneling. **rules** (tunnel) / **measured** (rest: the model agrees with
+  what our mouse saw on all 20,685 live turns)
+- Bell: `round1(max(0, euclidean distance + normal(0, bellNoise)))` (**measured**: sd 2.75) if the distance is
   within bellRange (+ sprintBellBonus when the cat sprinted on the previous turn), else null.
   Heard inside holes; null while tunneling. `bellLoud` = cat sprinted last turn and bell != null.
   **rules** (null cases, loud) / **guess** (formula)
@@ -102,7 +106,7 @@ view ranges, bell range, house sizes, holes and tables. The other ranges are sti
 - Pickup happens on the turn the mouse steps on the cheese, unless it is caught that same turn.
 - Delivery happens on the turn the mouse walks into a hole while carrying. **rules**
 - Tunnel: from inside a hole, `tunnel: k` (k a different, existing hole) starts a trip of
-  `ceil(distance * tunnelTurnsPerTile)` turns. The next observation shows `turnsLeft` = that number;
+  `ceil(Manhattan distance * tunnelTurnsPerTile)` turns (**measured**). The next observation shows `turnsLeft` = that number;
   it counts down one per turn; when it would reach 0 the mouse is in hole k. During the trip
   `inHole` is null, `x,y` stay at the departure hole, `visible` is empty, `bell` is null and the cat
   can't see or catch it. Invalid tunnel targets are ignored (the `move` still happens). **guess**

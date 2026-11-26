@@ -176,7 +176,9 @@ const CARRIER_GRACE_TURNS = 6;    // keep cutting this many turns past when it s
 
 // ---- mouse tuning
 const DEFAULT_CAT_SPRINTS = 3;   // assume a fresh cat can sprint this many times until we learn the cost
-const BELL_TOLERANCE = 1.5;      // the bell is "rough": accept cat tiles this far off the heard distance
+// The bell is noisy: measured live, reading - true distance has sd 2.75 at every distance
+// (docs/SIM_FIDELITY.md). A ring of +-4.5 tiles holds the cat about 9 times out of 10.
+const BELL_TOLERANCE = 4.5;      // accept cat tiles this far off the heard distance
 const TRACKED_MAX_TILES = 80;    // a cat-position set this small is real information worth avoiding...
 const TRACKED_MAX_SHARE = 0.25;  // ...if it is also under a quarter of the house ("anywhere" is no information)
 const HEAVY_PRIOR_RATE = 0.3;    // guessed share of heavy turns before we have carried any cheese...
@@ -185,7 +187,7 @@ const MAX_HEAVY_RATE = 0.8;      // never assume we are slower than 1 move in 5 
 const TUNNEL_TURNS_PER_TILE_GUESS = 0.3; // tunnel trip turns per tile of distance between holes, until measured
 const TUNNEL_MIN_GAIN = 6;       // tunnel only if it saves at least this many turns (avoids hole ping-pong)
 const MAX_BOLD_SLACK = 2;        // patience cap: never accept more than 2 turns of worst-case risk (see riskTolerance)
-const CAT_VIEW_GUESS = 6;        // how far in front of itself we assume a cat sees
+const CAT_VIEW_GUESS = 6;        // how far a cat sees, when rules.catVisionRange is missing
 const CONE_PENALTY = 2;          // extra cost for walking where a seen cat is looking
 // Extra cost of a tile by "slack" = turns the cat needs to get there minus turns we need.
 // slack <= 0 means the cat can be there first: almost a wall. Then it fades quickly.
@@ -201,6 +203,9 @@ const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, go f
 // Real game: caught twice carrying cheese toward a cat seen 2-3 tiles away (heavy turns pin us).
 // Live: 31 drops in one game. We dropped because the cat was coming, stepped off, and picked the
 // same cheese up again next turn (it is the closest), with the same cat still coming.
+// Live (Imanol, Bruno): picked up a cheese 2-3 tiles from a cat in sight, dropped it at once (cat close),
+// picked it up again, dropped it... until caught. With the cat that close a pickup only leads to a drop.
+const PICKUP_CAT_STEPS = 5;      // leave alone a cheese a seen cat can reach in this many steps
 const DROP_COOLDOWN_TURNS = 5;   // after dropping a cheese, leave that one alone for this many turns (live: back on it 2 turns later)
 const DROP_NEAR_CAT = 3;         // carrying on an unsafe route: drop if a seen cat is this many steps away (sprint 2 + 1)
 
@@ -1188,15 +1193,17 @@ function describeCat(g, cat) {
   return `${cat.quality}, ${cat.tiles.length} tiles`;
 }
 
-/** Is tile t in front of a seen cat, inside its (guessed) vision cone? */
-function inCatCone(g, cat, t) {
+/**
+ * Can a seen cat see tile t? Measured live: a cat sees everything in front of it or to its sides
+ * (not only a 90-degree cone), up to its vision range (straight-line distance).
+ */
+function inCatCone(g, cat, t, range) {
   const dx = tileX(g, t) - cat.x;
   const dy = tileY(g, t) - cat.y;
   const step = STEP[cat.facing];
   if (!step) return false;
   const forward = dx * step[0] + dy * step[1];
-  const side = Math.abs(dx * step[1] - dy * step[0]);
-  return forward > 0 && forward <= CAT_VIEW_GUESS && side <= forward;
+  return forward >= 0 && Math.hypot(dx, dy) <= range;
 }
 
 function slackPenalty(slack) {
@@ -1222,6 +1229,7 @@ function spreadSample(tiles, k) {
 /** Everything the mouse decisions need this turn: arrival times, slack, and the cheapest routes. */
 function buildMouseView(ctx, est, here, carrying, cat, riskTolerance) {
   const g = ctx.grid;
+  const catRange = ctx.rules.catVisionRange || CAT_VIEW_GUESS;
   const slow = slowFactor(est, carrying);
   const mouseDist = distanceFrom(g, 'mouse', here);
 
@@ -1257,7 +1265,7 @@ function buildMouseView(ctx, est, here, carrying, cat, riskTolerance) {
     return sum / hypTimes.length;
   };
   const penaltyAt = (t) => expectedPenalty(t, mouseDist[t] * slow)
-    + (cat.quality === 'seen' && g.kind[t] !== HOLE && inCatCone(g, cat.seen, t) ? CONE_PENALTY : 0);
+    + (cat.quality === 'seen' && g.kind[t] !== HOLE && inCatCone(g, cat.seen, t, catRange) ? CONE_PENALTY : 0);
   const stepCost = new Float64Array(g.size);
   for (let t = 0; t < g.size; t++) if (g.mouseAdj[t].length > 0) stepCost[t] = slow + penaltyAt(t);
   const routes = cheapestPaths(g, g.mouseAdj, here, stepCost);
@@ -1365,10 +1373,15 @@ function cheeseTiles(g, cheese) {
   return (cheese || []).map((c) => tileOf(g, c)).filter((i) => isWalkable(g, i));
 }
 
-/** The cheese worth going for: all of it except one we dropped a moment ago (see DROP_COOLDOWN_TURNS). */
+/**
+ * The cheese worth going for: all of it except one we dropped a moment ago (DROP_COOLDOWN_TURNS)
+ * and any a cat we can see is about to reach (PICKUP_CAT_STEPS).
+ */
 function fetchableCheese(g, obs, mem) {
   const recent = mem.dropped && obs.turn - mem.dropped.turn < DROP_COOLDOWN_TURNS ? mem.dropped.tile : -1;
-  return cheeseTiles(g, obs.cheese).filter((c) => c !== recent);
+  const catTile = obs.cat ? tileIndex(g, obs.cat.x, obs.cat.y) : -1;
+  const catDist = catTile >= 0 ? distanceFrom(g, 'cat', catTile) : null;
+  return cheeseTiles(g, obs.cheese).filter((c) => c !== recent && !(catDist && catDist[c] <= PICKUP_CAT_STEPS));
 }
 
 /**

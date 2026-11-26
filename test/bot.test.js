@@ -133,6 +133,16 @@ test('mouse does not hide forever from a cat that keeps ringing nearby: it goes 
   assert.equal(moveOf(next), 'S', next.debug);
 });
 
+test('mouse leaves alone a cheese a seen cat can reach in a few steps (live: pick up, drop, caught)', () => {
+  // Cheese at (3,3) is one step away but the cat, seen at (7,3), is 4 steps from it; (1,5) is free.
+  const action = mouseBot()(mouseObs(
+    { cat: { x: 7, y: 3, facing: 'E', stamina: 10 }, bell: 5, cheese: [[3, 3], [1, 5]] },
+    { x: 2, y: 3 },
+  ));
+  assert.notEqual(moveOf(action), 'E', action.debug);
+  assert.match(action.debug, /going for cheese at 1,5/);
+});
+
 test('mouse heads to the cheese when no cat is around', () => {
   const action = mouseBot()(mouseObs({ cheese: [[6, 5]] }, { x: 1, y: 5 }));
   assert.equal(moveOf(action), 'E');
