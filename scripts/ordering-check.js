@@ -60,7 +60,8 @@ function main(argv) {
   }
   const fmt = (xs) => `${mean(xs) >= 0 ? '+' : ''}${mean(xs).toFixed(1)} ±${ci95(xs).toFixed(1)}`;
   console.log(`mouse points per leg (ours - theirs); rows: houses each version played live; ${values.seeds} seeds per leg`);
-  console.log(`${'houses played by'.padEnd(18)} | legs | live           | sim ${values.a.padEnd(10)} | sim ${values.b.padEnd(10)} | sim ${values.b} - ${values.a} (paired)`);
+  const name = (v) => path.basename(v, '.js');
+  console.log(`${'houses played by'.padEnd(18)} | legs | live           | sim ${name(values.a).padEnd(10)} | sim ${name(values.b).padEnd(10)} | sim ${name(values.b)} - ${name(values.a)} (paired)`);
   for (const playedBy of values.all ? ['all'] : [values.a, values.b]) {
     const a = cells[`${playedBy} ${values.a}`];
     const b = cells[`${playedBy} ${values.b}`];
