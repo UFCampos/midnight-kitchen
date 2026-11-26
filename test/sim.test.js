@@ -227,22 +227,23 @@ test('hiding tax: every 15 turns in holes gives the cat a point', () => {
   assert.equal(r.stats.hidingTax, 2);
 });
 
-test('tunnel: takes ceil(distance * turnsPerTile) turns, invisible and silent meanwhile', () => {
-  // Holes (1,0) and (7,4): distance sqrt(52) = 7.2, * 0.5 -> 4 turns.
+test('tunnel: takes ceil(Manhattan distance * turnsPerTile) turns, invisible and silent meanwhile', () => {
+  // Holes (1,0) and (7,4): Manhattan distance 10, * 0.5 -> 5 turns.
   const r = play({
     start: { cat: { x: 4, y: 2 }, mouse: { hole: 0 } },
     mouse: [{ move: 'STAY', tunnel: 1 }],
     maxTurns: 7,
   });
   const obs = r.mouseObs;
-  assert.deepEqual(obs[1].you.tunneling, { to: 1, turnsLeft: 4 });
+  assert.deepEqual(obs[1].you.tunneling, { to: 1, turnsLeft: 5 });
   assert.equal(obs[1].you.inHole, null);
   assert.deepEqual(obs[1].visible, []);
   assert.equal(obs[1].bell, null);
-  assert.deepEqual(obs[4].you.tunneling, { to: 1, turnsLeft: 1 });
-  assert.equal(obs[5].you.tunneling, null);
-  assert.equal(obs[5].you.inHole, 1);
-  assert.deepEqual([obs[5].you.x, obs[5].you.y], [7, 4]);
+  assert.deepEqual(obs[4].you.tunneling, { to: 1, turnsLeft: 2 });
+  assert.deepEqual(obs[5].you.tunneling, { to: 1, turnsLeft: 1 });
+  assert.equal(obs[6].you.tunneling, null);
+  assert.equal(obs[6].you.inHole, 1);
+  assert.deepEqual([obs[6].you.x, obs[6].you.y], [7, 4]);
   assert.equal(r.catObs.some((o) => o.mouse !== null), false, 'never seen while hidden');
 });
 
@@ -277,6 +278,18 @@ test('vision: walls block the cat; table mouse spotted only with tableSpotChance
     start: { cat: { x: 2, y: 1, facing: 'E' }, mouse: { x: 4, y: 1 } },
   });
   assert.deepEqual(spotted.catObs[0].mouse, { x: 4, y: 1, carrying: false });
+});
+
+test('vision: the cat sees to its sides (as measured live), not behind beyond its neighbours', () => {
+  const open = buildMap(['#H#######', '#.......#', '#.......#', '#.......#', '#.......#', '#########']);
+  // Facing E at (3,4): (3,1) is due north, 3 tiles away (forward offset 0): seen.
+  const side = play({ map: open, start: { cat: { x: 3, y: 4, facing: 'E' }, mouse: { x: 3, y: 1 } } });
+  assert.deepEqual(side.catObs[0].mouse, { x: 3, y: 1, carrying: false });
+  // (1,4) is 2 tiles straight behind: not seen. (2,3) is a diagonal neighbour behind: seen.
+  const behind = play({ map: open, start: { cat: { x: 3, y: 4, facing: 'E' }, mouse: { x: 1, y: 4 } } });
+  assert.equal(behind.catObs[0].mouse, null);
+  const neighbour = play({ map: open, start: { cat: { x: 3, y: 4, facing: 'E' }, mouse: { x: 2, y: 3 } } });
+  assert.deepEqual(neighbour.catObs[0].mouse, { x: 2, y: 3, carrying: false });
 });
 
 test('scent: strength 1 where the mouse just was, fading each turn', () => {
