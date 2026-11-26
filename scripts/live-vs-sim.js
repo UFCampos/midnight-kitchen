@@ -20,7 +20,7 @@ const { sampleParams } = require('../sim/params.mjs');
 const { createRng, hashSeed } = require('../sim/rng.mjs');
 
 const REPO = path.join(__dirname, '..');
-const DEFAULT_MODELS = 'Agustin=agustin-like,Imanol=agustin-like,Bruno=agustin-like,Timothy=timothy-like,APaggi=timothy-like';
+const DEFAULT_MODELS = 'Agustin=agustin-like,Imanol=agustin-like,Bruno=agustin-like,Timothy=timothy-like,APaggi=apaggi-like';
 
 /** Hidden parameters for a real house: the measured ranges, with the numbers the log does tell. */
 function paramsFor(leg, seed) {

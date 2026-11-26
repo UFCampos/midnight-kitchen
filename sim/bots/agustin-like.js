@@ -23,6 +23,12 @@ const RUSH_TO_EVENTS = true;   // go to pickup / dropped events and to the last 
 const MEMORY_TURNS = 10;       // how long an event or a sighting is worth going to
 const SPRINT_CHASE_DIST = 6;   // sprint after a seen mouse this close (cat steps), in a straight line
 const SPRINT_RUSH_DIST = 4;    // sprint toward an event spot farther than this
+// Door camping (Bruno-Meowtel, APaggiHitta: within 4 tiles of the hole our mouse hid in on 75-84% of
+// its hidden turns): once the cat knows which hole the mouse is in (a delivered or caught event names
+// it, or the mouse was seen on its entrance just before it vanished), it camps by that door.
+const DOOR_CAMP = false;       // this player camps the door of the hole the mouse is in
+const DOOR_DIST = 3;           // camp this many steps from the entrance, on the way to the cheese
+const DOOR_CAMP_TURNS = 100;   // forget the hole after this long without news
 
 // ---- mouse
 const FLEE_SEEN = 6;           // a seen cat this many steps away (or closer): get into a hole
@@ -86,6 +92,23 @@ function createBot(setup) {
     let sweep = 0;
     let lastMouse = null; // { x, y, turn }: where we saw the mouse last
     let obsTurn = 0;
+    let knownHole = null; // { hole, turn }: the hole the mouse is in, as far as we know
+
+    /** The camping tile for a door: DOOR_DIST steps from the entrance, as close as possible to `post`. */
+    function doorPost(hole) {
+      const e = map.holes[hole].entrance;
+      const fromDoor = entrances[hole];
+      const fromPost = post ? distances(post.x, post.y, false) : null;
+      let best = null;
+      for (let want = DOOR_DIST; want >= 1 && !best; want--) {
+        for (const [k, d] of fromDoor) {
+          if (d !== want) continue;
+          const v = fromPost ? (fromPost.get(k) ?? FAR) : 0;
+          if (!best || v < best.v) best = { x: k % W, y: Math.floor(k / W), v };
+        }
+      }
+      return best || { x: e.x, y: e.y };
+    }
 
     /** The tile closest to all cheese and hole entrances (sum of walking distances). */
     function choosePost(cheese) {
@@ -158,7 +181,14 @@ function createBot(setup) {
       obsTurn = obs.turn;
       for (const e of obs.events) {
         if (e.type === 'pickup' || e.type === 'dropped') target = { x: e.x, y: e.y, turn: obs.turn };
-        if (e.type === 'caught') target = null;
+        if (e.type === 'caught') { target = null; knownHole = { hole: e.respawnHole, turn: obs.turn }; }
+        if (e.type === 'delivered') knownHole = { hole: e.hole, turn: obs.turn };
+      }
+      // Seen on an entrance last turn and gone now: it went into that hole.
+      if (obs.mouse) knownHole = null;
+      else if (lastMouse && obs.turn - lastMouse.turn === 1) {
+        const h = map.holes.findIndex((x) => x.entrance.x === lastMouse.x && x.entrance.y === lastMouse.y);
+        if (h >= 0) knownHole = { hole: h, turn: obs.turn };
       }
       const cheeseKey = obs.cheese.map((c) => c.join(',')).sort().join(' ');
       if (!post || cheeseKey !== postFor) { post = choosePost(obs.cheese); postFor = cheeseKey; }
@@ -177,9 +207,17 @@ function createBot(setup) {
         return moveTo(me, target.x, target.y, (left) => left > SPRINT_RUSH_DIST, `rushing to ${target.x},${target.y}`);
       }
       target = null;
-      if (post && (me.x !== post.x || me.y !== post.y)) return moveTo(me, post.x, post.y, () => false, `back to post ${post.x},${post.y}`);
+      const door = DOOR_CAMP && knownHole && obs.turn - knownHole.turn <= DOOR_CAMP_TURNS ? knownHole.hole : -1;
+      const camp = door >= 0 ? doorPost(door) : post;
+      if (camp && (me.x !== camp.x || me.y !== camp.y)) return moveTo(me, camp.x, camp.y, () => false, `back to post ${camp.x},${camp.y}`);
       const dirs = sweepDirs(me.x, me.y, obs.cheese, setup.rules.catVisionRange || 7);
       sweep = 1 - sweep;
+      if (door >= 0) {
+        // Watch the door, glancing at the best other side every other turn.
+        const e = map.holes[door].entrance;
+        const toDoor = Math.abs(e.x - me.x) >= Math.abs(e.y - me.y) ? (e.x > me.x ? 'E' : 'W') : (e.y > me.y ? 'S' : 'N');
+        return { move: 'STAY', look: sweep ? toDoor : (dirs.find((d) => d !== toDoor) || toDoor), debug: `camping the door of hole ${door}` };
+      }
       return { move: 'STAY', look: dirs[sweep] || 'N', debug: 'camping' };
     };
   }

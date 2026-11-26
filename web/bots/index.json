@@ -7,5 +7,6 @@
   { "id": "timid", "name": "Timid (reference)", "url": "../../sim/bots/timid.js", "description": "Mouse that rarely leaves its hole: only for close cheese with the cat far away (common on meow.tel); greedy cat." },
   { "id": "agustin-like", "name": "Agustin-like (reference)", "url": "../../sim/bots/agustin-like.js", "description": "Model of the top live players: active camping cat that shadows and pounces; mouse that tunnels away from the cat." },
   { "id": "timothy-like", "name": "Timothy-like (reference)", "url": "../../sim/bots/timothy-like.js", "description": "Model of a pure camping cat (Timothy, APaggiHitta) with the same strong mouse." },
+  { "id": "apaggi-like", "name": "APaggi-like (reference)", "url": "../../sim/bots/apaggi-like.js", "description": "Model of a cat that camps the door of the hole the mouse hides in (APaggiHitta), with the same strong mouse." },
   { "id": "idle", "name": "Idle (reference)", "url": "../../sim/bots/idle.js", "description": "Never moves." }
 ]
