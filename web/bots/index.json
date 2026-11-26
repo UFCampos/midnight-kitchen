@@ -5,5 +5,7 @@
   { "id": "camper", "name": "Camper (reference)", "url": "../../sim/bots/camper.js", "description": "Cat parks on a central tile for the whole game and turns N/E/S/W (model of real meow.tel cats); greedy mouse." },
   { "id": "juker", "name": "Juker (reference)", "url": "../../sim/bots/juker.js", "description": "Mouse sidesteps a visible cat and baits with drops (model of a real meow.tel mouse); greedy cat." },
   { "id": "timid", "name": "Timid (reference)", "url": "../../sim/bots/timid.js", "description": "Mouse that rarely leaves its hole: only for close cheese with the cat far away (common on meow.tel); greedy cat." },
+  { "id": "agustin-like", "name": "Agustin-like (reference)", "url": "../../sim/bots/agustin-like.js", "description": "Model of the top live players: active camping cat that shadows and pounces; mouse that tunnels away from the cat." },
+  { "id": "timothy-like", "name": "Timothy-like (reference)", "url": "../../sim/bots/timothy-like.js", "description": "Model of a pure camping cat (Timothy, APaggiHitta) with the same strong mouse." },
   { "id": "idle", "name": "Idle (reference)", "url": "../../sim/bots/idle.js", "description": "Never moves." }
 ]
