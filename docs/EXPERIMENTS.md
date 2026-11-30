@@ -200,3 +200,55 @@ which a replay of its own live decisions exposed. The opponent models now reprod
 real houses within a few points, but not yet the top mice, and the sim still does not rank v2 above v3
 as the (inconclusive) live numbers do. Open: a stronger mouse model (real mice keep our cat out of sight
 using the bell), more models from the logs, and the v2/v3 gap.
+
+
+## v5 (2026-11-30): the cat against the best real mice
+Live v4 (200 matches, `automation/reports/v4.txt`): 96W/6D/98L, our cat 15.9-22.4 per leg, our mouse
+18.2-13.6. The cat is the whole deficit. Data: our cat's 85 live legs in `replays/auto` (all v4).
+New tool: `scripts/paired-eval.js` replays every live leg (both roles) with two bots on the same house and
+start against the opponent's model, and is the "paired real-house evaluation" of the release gate.
+
+### How the best mice beat our cat
+- They are out 280-360 turns a leg, deliver 10-16, and **pick up with our cat a median 14 walking steps
+  away** (12-20 for the best ones), carry to the nearest hole (95%), and move **0.64 tiles a turn** while
+  carrying (1,809 live carries). They duck into a hole with our cat 3-7 steps away and tunnel 2-13 times.
+- With our cat in sight they nearly always step away; the close dodgers (MorningstarDev, NDaniel, rromero96,
+  MaxiMosquera) live at a median distance of 2, the distance keepers (RafaelSilva, Narquio, CJ-arg) at 4.
+- Our v4 cat spent 20.7% of its turns cutting off carriers, 27.6% hunting the belief, 19.8% guarding one
+  cheese (418 pickups happened meanwhile, elsewhere). Its catches are sprint pounces, live and in the sim.
+- Its intercept plan assumed a mouse in sight walks 1 tile a turn even when carrying (live: 0.64), and it
+  only sprinted after a mouse within 3 steps.
+
+### Mouse models (validated on the 85 live cat legs)
+| Model | Our cat's distance at pickup (p25/median/p75) | Caught | Delivered | Hidden | Tunnels | v4 cat leg, sim (live −6.48) |
+|---|---|---|---|---|---|---|
+| live | 10 / 14 / 20 | 3.56 | 7.47 | 86 | 7.7 | — |
+| `escaper-like` (the v4-era model: tunnels away when the cat was near in the last 8 turns, or to save 4 steps) | 11 / 15 / 20 | 3.80 | 7.96 | 154 | 17.4 | −4.45 |
+| `agustin-like` recalibrated (memory 3 turns, tunnel only to save 12 steps) | 10 / 15 / 20 | 4.74 | 8.07 | 99 | 9.8 | −4.76 |
+
+The recalibrated model is within about 3 points of live for the strongest mice (Agustin −25.7 vs −29,
+MorningstarDev −25.3 vs −22, Narquio −16.9 vs −15.3, NDaniel −10.6 vs −13.7, CJ-arg −11.0 vs −12.0,
+MaxiMosquera −7.9 vs −8.0); it is easier to catch than the real mice (4.7 vs 3.6 a leg). Every cat change
+below had to win against both models.
+
+### Cat experiments (paired on the 85 live cat legs, 3 seeds; arena against v4)
+| Exp | Change (on v4) | vs `escaper-like` | vs `agustin-like` | Arena vs v4 | Kept? |
+|---|---|---|---|---|---|
+| C-A | the cat knows its sprint cost from turn 1 (round(catStaminaMax / 5)) instead of assuming 1 sprint until it measures one | +0.54 ±1.05 | +0.59 ±0.93 | +0.20 / +0.18 (150 houses, seeds 11/12) | ❌ small; with C-B it lost the arena (+0.09 / −0.28) |
+| C-B | intercept plans use the carrier's measured speed (0.65 tiles/turn) | +1.50 ±1.10 | +1.88 ±1.25 | +1.07 / +1.83; seeds 13-18: +1.64 +1.67 +2.06 +1.04 +0.20 +0.80 | ✅ |
+| C-C | with no news, camp on the tile closest to all cheese and entrances instead of standing on one cheese | +0.96 ±1.83 | +2.33 ±1.78 | +0.31 / −0.32 | ❌ mixed, and slower |
+| C-B + E8 | ...and sprint after a visible carrier we cannot cut off from up to 8 steps (v4: 3) | **+4.92 ±1.45** | **+4.02 ±1.41** | 8 seeds: mean +0.9, 7/8 positive | → E5 |
+| C-B + E8r | E8, but keep one sprint for the pounce | — | — | seeds 13-18: mean +1.14 | ❌ |
+| **C-B + E5** | sprint after a carrier from up to **5** steps | **+2.29 ±1.30** | **+2.98 ±1.33** | seeds 13-18: +3.19 +2.16 +1.84 +1.24 +1.16 +1.21 | ✅ **v5** |
+
+E8 is better against the live models (they carry home), E5 against v4's own mouse, which drops its cheese
+when chased and leaves an 8-step sprinter without stamina for the final pounce. E5 wins against both.
+
+**v5 = v4 + C-B + E5** (mouse unchanged). Final numbers (`src/bot.js`):
+- Paired on all 85 live houses (`node scripts/paired-eval.js --a v4 --b src/bot.js --seeds 3`): our cat legs
+  **+3.00 ±1.32**, our mouse legs −0.05 ±0.17 (same code; v4's time guard is load-dependent), whole matches
+  **+2.95 ±1.33**; cat legs against `escaper-like`: **+2.25 ±1.30**.
+- Arena against v4, 100 houses: seeds 19-23 +0.71, +1.32, +0.10, +2.40, +0.62 (seed 23 run alone: 0 errors,
+  0 timeouts); with seeds 13-18 above, 11 of 11 positive, mean about +1.45. Timeouts only appear when
+  several arenas share the CPU, and then v4 shows as many.
+- `npm run check`: cat act avg 0.30 ms, max 1.7 ms on the 41x31 mansion.
