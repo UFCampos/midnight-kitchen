@@ -71,6 +71,27 @@ test('cat sprints to catch a mouse 2 tiles away in a straight line', () => {
   assert.equal(action.sprint, true);
 });
 
+test('cat cuts off a carrier knowing it is slow (live: 0.64 tiles per turn)', () => {
+  // The carrier at (1,4) walks 6 tiles to the entrance (4,1); the tired cat at (7,5) needs 7 steps.
+  // At 1 tile a turn the mouse would be first; a carrier is slower, so the cat can be there before it.
+  const action = catBot()(catObs({
+    you: { x: 7, y: 5, facing: 'W', stamina: 0 },
+    mouse: { x: 1, y: 4, carrying: true },
+  }));
+  assert.match(action.debug, /^intercept .*-> 4,1/);
+});
+
+test('cat sprints after a carrier it cannot cut off, from up to 5 steps', () => {
+  // The carrier at (3,1) is one step from its entrance: too late to cut it off, but worth the sprint
+  // from 5 steps (v4 only sprinted within 3).
+  const action = catBot()(catObs({
+    you: { x: 6, y: 3, facing: 'W', stamina: 10 },
+    mouse: { x: 3, y: 1, carrying: true },
+  }));
+  assert.equal(moveOf(action), 'W');
+  assert.equal(action.sprint, true, action.debug);
+});
+
 test('cat does not sprint without stamina', () => {
   const action = catBot()(catObs({
     you: { x: 2, y: 3, facing: 'E', stamina: 0 },

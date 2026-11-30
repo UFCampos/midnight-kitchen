@@ -36,10 +36,12 @@ const DOOR_CAMP_TURNS = 100;   // forget the hole after this long without news
 const FLEE_SEEN = 6;           // a seen cat this many steps away (or closer): get into a hole
 const CARRY_SLOWDOWN = 1.3;    // a carrier loses some turns to heavy turns (live: about 1 in 4)
 const FLEE_BELL = 3;           // or a bell this low (it is noisy: only trust low readings)
-const CAT_MEMORY = 8;          // turns a sighting still counts when choosing where to tunnel
+// Calibrated on our v4 cat's 85 live legs (replays/auto): with these two numbers the model hides 99 turns
+// a leg (live 86), tunnels 9.8 times (live 7.7) and picks up with our cat a median 15 steps away (live 14).
+const CAT_MEMORY = 3;          // turns a sighting still counts when choosing where to tunnel
 const AVOID_RADIUS = 3;        // walk around tiles this close to a seen cat
 const CHEESE_NEAR_CAT = 6;     // skip a cheese this close (cat steps) to a cat it can see
-const TUNNEL_SAVING = 4;       // tunnel when the other hole saves this many steps more than the trip takes
+const TUNNEL_SAVING = 12;      // tunnel when the other hole saves this many steps more than the trip takes
 const TUNNEL_TURNS_PER_TILE = 0.25; // trip turns per tile of Manhattan distance between holes (live: 0.17-0.33)
 
 function createBot(setup) {

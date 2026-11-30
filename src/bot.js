@@ -168,10 +168,14 @@ const TARGET_COMMIT_TURNS = 8;   // keep a hunt target this long unless a much b
 const COMMIT_RATIO = 0.6;        // ...where "much better" means the old target scores under 60% of the best
 const GUARD_SWITCH_RATIO = 0.8;  // switch guarded cheese only if the new one is 20% closer to the mouse (expected)
 const CHASE_SPRINT_DIST = 3;     // sprint after a visible mouse we cannot intercept only when this close
+// A carrier moves 0.64 tiles a turn (live): sprinting, we close in 1.4 tiles a turn, so chase it hard.
+// Not from farther: a mouse that drops its cheese when chased (v4's does) leaves us without the stamina
+// for the final pounce (8 steps: better against the live models, worse against v4 in the arena).
+const CHASE_SPRINT_CARRIER = 5;  // ...or a visible carrier this close (cat steps)
 const BELIEF_DEBUG_TILES = 10;   // how many top belief tiles to draw in the replay
 // A mouse carrying cheese walks to a hole, slowly (heavy turns). We know where it picked
 // the cheese up (event), so we can cut its way home instead of chasing a blurry belief.
-const CARRIER_SPEED_GUESS = 0.65; // tiles per turn of a carrying mouse (sim guess: 20-50% heavy turns)
+const CARRIER_SPEED_GUESS = 0.65; // tiles per turn of a carrying mouse (live: 0.64 over 1,809 carries)
 const CARRIER_GRACE_TURNS = 6;    // keep cutting this many turns past when it should have got home
 
 // ---- mouse tuning
@@ -833,12 +837,13 @@ function interceptPlan(ctx, mem, obs, here, mouseTile) {
   for (let i = 0; i < mousePath.length; i++) {
     const tile = mousePath[i];
     if (g.kind[tile] === HOLE) break;            // we cannot follow it in
-    const mouseTurns = i + 1;
+    const mouseTurns = obs.mouse.carrying ? (i + 1) / CARRIER_SPEED_GUESS : i + 1;
     if (catDist[tile] <= mouseTurns) return { target: tile, sprint: false, why: 'intercept' };
     if (turnsToCover(catDist[tile], sprints) <= mouseTurns) return { target: tile, sprint: true, why: 'intercept (sprint)' };
   }
   // Too late to cut it off: follow it, and sprint when close (a carrying mouse stalls on heavy turns).
-  return { target: mouseTile, sprint: catDist[mouseTile] <= CHASE_SPRINT_DIST, why: 'chase', mousePath };
+  const sprintWithin = obs.mouse.carrying ? CHASE_SPRINT_CARRIER : CHASE_SPRINT_DIST;
+  return { target: mouseTile, sprint: catDist[mouseTile] <= sprintWithin, why: 'chase', mousePath };
 }
 
 function catChase(ctx, mem, obs, here) {
