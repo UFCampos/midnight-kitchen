@@ -4,3 +4,5 @@ logs/*.local.*
 .DS_Store
 .meowtel-cookie
 replays/auto/raw/
+.discord-webhook
+automation/state.local.json

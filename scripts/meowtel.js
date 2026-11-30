@@ -105,6 +105,7 @@ async function pull(args) {
     await sleep(REQUEST_GAP_MS);
   }
   matches.length = Math.min(matches.length, max);
+  saveHistory(outDir, matches);
 
   // 2. Both legs of every match we don't have yet. Old replays get deleted by the site, so a 404 is normal.
   let saved = 0, skipped = 0, missing = 0, goneInARow = 0;
@@ -127,12 +128,31 @@ async function pull(args) {
       const logName = `${safe(replay.seed)}-${safe(replay.players.cat)}-vs-${safe(replay.players.mouse)}.jsonl`;
       fs.writeFileSync(path.join(outDir, logName), turnLog(replay));
       foundAny = true;
-      index.push({ match: m.id, leg, file: logName, you: replay.you, house: replay.house, players: replay.players, score: replay.result?.score });
+      index.push({ match: m.id, version: m.version, playedAt: m.playedAt, opponent: m.opponent, leg, file: logName, you: replay.you, house: replay.house, players: replay.players, score: replay.result?.score });
     }
     goneInARow = foundAny ? 0 : goneInARow + 1;
   }
   fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify(index, null, 2));
   console.log(`${matches.length} matches: ${saved} legs downloaded, ${skipped} already here, ${missing} no longer on the site → ${path.relative(ROOT, outDir)}`);
+}
+
+/**
+ * Keeps every match row the site ever listed (id, version, points, Elo), merged by id.
+ * Replays get deleted after a while; these rows are small and stay useful for reports.
+ */
+function saveHistory(outDir, matches) {
+  const file = path.join(outDir, 'history.json');
+  const byId = new Map(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).map((m) => [m.id, m]) : []);
+  for (const m of matches) byId.set(m.id, m);
+  const all = [...byId.values()].sort((a, b) => b.playedAt - a.playedAt);
+  fs.writeFileSync(file, JSON.stringify(all, null, 1));
+}
+
+/** Our standing and submissions, as shown on the home page. */
+async function status() {
+  const bot = await api('/api/my-bot');
+  console.log(JSON.stringify(bot, null, 2));
+  return bot;
 }
 
 /** Leg numbers of a match as listed by /api/my-history (falls back to both legs). */
@@ -170,11 +190,14 @@ async function submit(args) {
 
 // ------------------------------------------------------------------ main
 
-const args = parseArgs(process.argv.slice(2));
-const commands = { pull, submit };
-const command = commands[args._[0]];
-if (!command) {
-  console.error('Usage: node scripts/meowtel.js pull [--max N] [--out dir] | submit --changelog "..." [--model M] [--file f] [--yes]');
-  process.exit(2);
+module.exports = { api, pull, status, submit, turnLog };
+
+if (require.main === module) {
+  const args = parseArgs(process.argv.slice(2));
+  const command = { pull, submit, status }[args._[0]];
+  if (!command) {
+    console.error('Usage: node scripts/meowtel.js pull [--max N] [--out dir] | status | submit --changelog "..." [--model M] [--file f] [--yes]');
+    process.exit(2);
+  }
+  command(args).catch((e) => { console.error(`Error: ${e.message}`); process.exit(1); });
 }
-command(args).catch((e) => { console.error(`Error: ${e.message}`); process.exit(1); });

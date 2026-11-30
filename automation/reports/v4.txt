@@ -1,0 +1,17 @@
+v4 live report
+200 matches over 3.0 h
+W/D/L        96 / 6 / 98  (48% wins)
+Points/match 33.5 - 33.5
+Elo          1038 -> 1083 (+45)
+As cat       15.9 - 22.4 per leg (85 legs)
+As mouse     18.2 - 13.6 per leg (85 legs)
+Worst matches:
+  Agustin-Meowtel         14 - 62
+  MaxiMosquera            22 - 59
+  RafaelSilva-KingOrren   18 - 55
+  CJ-arg                  12 - 47
+  Akl-PY                  18 - 51
+Best matches:
+  veraguillen             64 - 19
+  fabiolajsm              66 - 29
+  pablo-salituri          85 - 49
