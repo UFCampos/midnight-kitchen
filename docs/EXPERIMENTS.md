@@ -252,3 +252,5 @@ when chased and leaves an 8-step sprinter without stamina for the final pounce. 
   0 timeouts); with seeds 13-18 above, 11 of 11 positive, mean about +1.45. Timeouts only appear when
   several arenas share the CPU, and then v4 shows as many.
 - `npm run check`: cat act avg 0.30 ms, max 1.7 ms on the 41x31 mansion.
+- After merging main, `replays/auto` held 322 live legs (161 houses, all v4): cat legs **+2.68 ±0.97**,
+  mouse legs −0.04 ±0.25, cat legs against `escaper-like` **+1.27 ±1.01** (same command, 3 seeds).
