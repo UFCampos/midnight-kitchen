@@ -1,0 +1,2252 @@
+[
+  {
+    "match": 352113,
+    "leg": 1,
+    "file": "b256c5f7687f-UFCampos-vs-LucasAle1994.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "LucasAle1994"
+    },
+    "score": {
+      "cat": 19,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 352113,
+    "leg": 2,
+    "file": "b256c5f7687f-LucasAle1994-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "LucasAle1994",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 351997,
+    "leg": 1,
+    "file": "e1a1236ec03e-UFCampos-vs-Federicoivanshaieb-git.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Federicoivanshaieb-git"
+    },
+    "score": {
+      "cat": 18,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 351997,
+    "leg": 2,
+    "file": "e1a1236ec03e-Federicoivanshaieb-git-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "Federicoivanshaieb-git",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 351973,
+    "leg": 2,
+    "file": "b1a66a854310-UFCampos-vs-epetruzzi.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "epetruzzi"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 351973,
+    "leg": 1,
+    "file": "b1a66a854310-epetruzzi-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "epetruzzi",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 351954,
+    "leg": 1,
+    "file": "56048bc5c43c-UFCampos-vs-Narquio.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Narquio"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 351954,
+    "leg": 2,
+    "file": "56048bc5c43c-Narquio-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "Narquio",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 42
+    }
+  },
+  {
+    "match": 351888,
+    "leg": 1,
+    "file": "d272aabc8c3c-UFCampos-vs-LucianaCHA.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "LucianaCHA"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 351888,
+    "leg": 2,
+    "file": "d272aabc8c3c-LucianaCHA-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "LucianaCHA",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 351883,
+    "leg": 2,
+    "file": "19eeb78c297c-UFCampos-vs-valenberdev.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "valenberdev"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 351883,
+    "leg": 1,
+    "file": "19eeb78c297c-valenberdev-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "valenberdev",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 7,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 351879,
+    "leg": 2,
+    "file": "54e5f7b5e0fb-UFCampos-vs-RafaelSilva-KingOrren.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "RafaelSilva-KingOrren"
+    },
+    "score": {
+      "cat": 21,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 351879,
+    "leg": 1,
+    "file": "54e5f7b5e0fb-RafaelSilva-KingOrren-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "RafaelSilva-KingOrren",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 0,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 351864,
+    "leg": 1,
+    "file": "85042e708fb7-UFCampos-vs-veraguillen.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "veraguillen"
+    },
+    "score": {
+      "cat": 29,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 351864,
+    "leg": 2,
+    "file": "85042e708fb7-veraguillen-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "veraguillen",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 0,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 351830,
+    "leg": 1,
+    "file": "3597fa85a51f-UFCampos-vs-Ale-Delvalle.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Ale-Delvalle"
+    },
+    "score": {
+      "cat": 20,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 351830,
+    "leg": 2,
+    "file": "3597fa85a51f-Ale-Delvalle-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "Ale-Delvalle",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 23,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 351809,
+    "leg": 1,
+    "file": "6137fa739fc7-UFCampos-vs-NDanielGutierrez.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "NDanielGutierrez"
+    },
+    "score": {
+      "cat": 18,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 351809,
+    "leg": 2,
+    "file": "6137fa739fc7-NDanielGutierrez-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "NDanielGutierrez",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 39
+    }
+  },
+  {
+    "match": 351767,
+    "leg": 1,
+    "file": "1bebe5841c63-UFCampos-vs-Tykael.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Tykael"
+    },
+    "score": {
+      "cat": 27,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 351767,
+    "leg": 2,
+    "file": "1bebe5841c63-Tykael-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "Tykael",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 22,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 351766,
+    "leg": 2,
+    "file": "73086c4ec67f-UFCampos-vs-MartinCanoARG.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MartinCanoARG"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 351766,
+    "leg": 1,
+    "file": "73086c4ec67f-MartinCanoARG-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "MartinCanoARG",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 351752,
+    "leg": 1,
+    "file": "807e23a2077a-UFCampos-vs-tomascook007.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "tomascook007"
+    },
+    "score": {
+      "cat": 21,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 351752,
+    "leg": 2,
+    "file": "807e23a2077a-tomascook007-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "tomascook007",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 351715,
+    "leg": 2,
+    "file": "79596e619257-UFCampos-vs-MauriHerrera7.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MauriHerrera7"
+    },
+    "score": {
+      "cat": 25,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 351715,
+    "leg": 1,
+    "file": "79596e619257-MauriHerrera7-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "MauriHerrera7",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 351714,
+    "leg": 1,
+    "file": "9353df444b6b-UFCampos-vs-MaxiMosquera.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MaxiMosquera"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 351714,
+    "leg": 2,
+    "file": "9353df444b6b-MaxiMosquera-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "MaxiMosquera",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 351713,
+    "leg": 1,
+    "file": "946b11d9d00e-UFCampos-vs-MCacciavillani.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MCacciavillani"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 351713,
+    "leg": 2,
+    "file": "946b11d9d00e-MCacciavillani-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "MCacciavillani",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 21,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 351632,
+    "leg": 1,
+    "file": "41089fce1e29-UFCampos-vs-agusarmendariz.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "agusarmendariz"
+    },
+    "score": {
+      "cat": 20,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 351632,
+    "leg": 2,
+    "file": "41089fce1e29-agusarmendariz-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "agusarmendariz",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 351628,
+    "leg": 1,
+    "file": "3fe2026ff7c9-UFCampos-vs-AlmaCane.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "AlmaCane"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 351628,
+    "leg": 2,
+    "file": "3fe2026ff7c9-AlmaCane-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "AlmaCane",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 351494,
+    "leg": 1,
+    "file": "52c85ff09609-UFCampos-vs-GuidoDealbera.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "GuidoDealbera"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 351494,
+    "leg": 2,
+    "file": "52c85ff09609-GuidoDealbera-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "GuidoDealbera",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 351387,
+    "leg": 2,
+    "file": "df6eacafe65c-UFCampos-vs-rromero96.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "rromero96"
+    },
+    "score": {
+      "cat": 19,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 351387,
+    "leg": 1,
+    "file": "df6eacafe65c-rromero96-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "rromero96",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 351340,
+    "leg": 1,
+    "file": "61857864bd03-UFCampos-vs-AlmaCane.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "AlmaCane"
+    },
+    "score": {
+      "cat": 23,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 351340,
+    "leg": 2,
+    "file": "61857864bd03-AlmaCane-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "AlmaCane",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 351334,
+    "leg": 1,
+    "file": "9795e05cb979-UFCampos-vs-LucianaCHA.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "LucianaCHA"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 351334,
+    "leg": 2,
+    "file": "9795e05cb979-LucianaCHA-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "LucianaCHA",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 351224,
+    "leg": 1,
+    "file": "5bdcb4fe9570-UFCampos-vs-MaxiMosquera.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MaxiMosquera"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 351224,
+    "leg": 2,
+    "file": "5bdcb4fe9570-MaxiMosquera-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "MaxiMosquera",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 23,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 351215,
+    "leg": 2,
+    "file": "a28bcef4b091-UFCampos-vs-valenberdev.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "valenberdev"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 351215,
+    "leg": 1,
+    "file": "a28bcef4b091-valenberdev-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "valenberdev",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 42
+    }
+  },
+  {
+    "match": 351105,
+    "leg": 2,
+    "file": "b0e9cf9a25eb-UFCampos-vs-epetruzzi.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "epetruzzi"
+    },
+    "score": {
+      "cat": 19,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 351105,
+    "leg": 1,
+    "file": "b0e9cf9a25eb-epetruzzi-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "epetruzzi",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 30,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 351084,
+    "leg": 1,
+    "file": "381fcf8d813f-UFCampos-vs-MorningstarDev.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MorningstarDev"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 351084,
+    "leg": 2,
+    "file": "381fcf8d813f-MorningstarDev-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "MorningstarDev",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 21,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 351067,
+    "leg": 2,
+    "file": "e88bd0591e41-UFCampos-vs-CJ-arg.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "CJ-arg"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 351067,
+    "leg": 1,
+    "file": "e88bd0591e41-CJ-arg-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "CJ-arg",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 351000,
+    "leg": 1,
+    "file": "84ca2c8fc388-UFCampos-vs-benser22.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "benser22"
+    },
+    "score": {
+      "cat": 30,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 351000,
+    "leg": 2,
+    "file": "84ca2c8fc388-benser22-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "benser22",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 26,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 350908,
+    "leg": 2,
+    "file": "0a1923d7d57c-UFCampos-vs-rromero96.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "rromero96"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 350908,
+    "leg": 1,
+    "file": "0a1923d7d57c-rromero96-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "rromero96",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 350854,
+    "leg": 1,
+    "file": "e168013cac87-UFCampos-vs-veraguillen.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "veraguillen"
+    },
+    "score": {
+      "cat": 38,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 350854,
+    "leg": 2,
+    "file": "e168013cac87-veraguillen-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "veraguillen",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 23,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 350843,
+    "leg": 1,
+    "file": "56467c1c0510-UFCampos-vs-NDanielGutierrez.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "NDanielGutierrez"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 350843,
+    "leg": 2,
+    "file": "56467c1c0510-NDanielGutierrez-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "NDanielGutierrez",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 350821,
+    "leg": 1,
+    "file": "63d22ffdd76e-UFCampos-vs-tomascook007.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "tomascook007"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 350821,
+    "leg": 2,
+    "file": "63d22ffdd76e-tomascook007-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "tomascook007",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 350820,
+    "leg": 1,
+    "file": "aabbfa281d5b-UFCampos-vs-pablo-salituri.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "pablo-salituri"
+    },
+    "score": {
+      "cat": 46,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 350820,
+    "leg": 2,
+    "file": "aabbfa281d5b-pablo-salituri-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "pablo-salituri",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 39
+    }
+  },
+  {
+    "match": 350816,
+    "leg": 2,
+    "file": "90d099e20d09-UFCampos-vs-RafaelSilva-KingOrren.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "RafaelSilva-KingOrren"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 350816,
+    "leg": 1,
+    "file": "90d099e20d09-RafaelSilva-KingOrren-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "RafaelSilva-KingOrren",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 350712,
+    "leg": 1,
+    "file": "e0b61ec1cf10-UFCampos-vs-Tykael.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Tykael"
+    },
+    "score": {
+      "cat": 0,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 350712,
+    "leg": 2,
+    "file": "e0b61ec1cf10-Tykael-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "Tykael",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 350680,
+    "leg": 2,
+    "file": "cddc7c804d9f-UFCampos-vs-MartinCanoARG.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MartinCanoARG"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 350680,
+    "leg": 1,
+    "file": "cddc7c804d9f-MartinCanoARG-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "MartinCanoARG",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 27,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 350579,
+    "leg": 1,
+    "file": "42836ec2275a-UFCampos-vs-MCacciavillani.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MCacciavillani"
+    },
+    "score": {
+      "cat": 3,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 350579,
+    "leg": 2,
+    "file": "42836ec2275a-MCacciavillani-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "MCacciavillani",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 350547,
+    "leg": 1,
+    "file": "ef291834926a-UFCampos-vs-Narquio.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Narquio"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 350547,
+    "leg": 2,
+    "file": "ef291834926a-Narquio-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "Narquio",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 350527,
+    "leg": 1,
+    "file": "2152ce00a247-UFCampos-vs-lauty95.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "lauty95"
+    },
+    "score": {
+      "cat": 20,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 350527,
+    "leg": 2,
+    "file": "2152ce00a247-lauty95-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "lauty95",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 350503,
+    "leg": 1,
+    "file": "4bd741a49c43-UFCampos-vs-GuidoDealbera.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "GuidoDealbera"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 350503,
+    "leg": 2,
+    "file": "4bd741a49c43-GuidoDealbera-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "GuidoDealbera",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 1,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 350445,
+    "leg": 1,
+    "file": "8d0339aa9437-UFCampos-vs-AlmaCane.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "AlmaCane"
+    },
+    "score": {
+      "cat": 20,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 350445,
+    "leg": 2,
+    "file": "8d0339aa9437-AlmaCane-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "AlmaCane",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 1,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 350438,
+    "leg": 1,
+    "file": "be91ba78784c-UFCampos-vs-Narquio.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Narquio"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 350438,
+    "leg": 2,
+    "file": "be91ba78784c-Narquio-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "Narquio",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 350431,
+    "leg": 1,
+    "file": "df2afce755eb-UFCampos-vs-veraguillen.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "veraguillen"
+    },
+    "score": {
+      "cat": 28,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 350431,
+    "leg": 2,
+    "file": "df2afce755eb-veraguillen-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "veraguillen",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 350430,
+    "leg": 1,
+    "file": "35bdd2a6c233-UFCampos-vs-Tykael.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Tykael"
+    },
+    "score": {
+      "cat": 21,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 350430,
+    "leg": 2,
+    "file": "35bdd2a6c233-Tykael-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "Tykael",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 350429,
+    "leg": 2,
+    "file": "8e3f191701b5-UFCampos-vs-valenberdev.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "valenberdev"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 350429,
+    "leg": 1,
+    "file": "8e3f191701b5-valenberdev-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "valenberdev",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 350375,
+    "leg": 1,
+    "file": "4acf6cf73846-UFCampos-vs-NDanielGutierrez.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "NDanielGutierrez"
+    },
+    "score": {
+      "cat": 19,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 350375,
+    "leg": 2,
+    "file": "4acf6cf73846-NDanielGutierrez-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "NDanielGutierrez",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 350255,
+    "leg": 2,
+    "file": "34f212795bfd-UFCampos-vs-RafaelSilva-KingOrren.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "RafaelSilva-KingOrren"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 350255,
+    "leg": 1,
+    "file": "34f212795bfd-RafaelSilva-KingOrren-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "RafaelSilva-KingOrren",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 19,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 350218,
+    "leg": 1,
+    "file": "1ee158efd26d-UFCampos-vs-lauty95.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "lauty95"
+    },
+    "score": {
+      "cat": 19,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 350218,
+    "leg": 2,
+    "file": "1ee158efd26d-lauty95-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "lauty95",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 350213,
+    "leg": 1,
+    "file": "7818212b080c-UFCampos-vs-Agustin-Meowtel.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Agustin-Meowtel"
+    },
+    "score": {
+      "cat": 4,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 350213,
+    "leg": 2,
+    "file": "7818212b080c-Agustin-Meowtel-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "Agustin-Meowtel",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 22,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 350143,
+    "leg": 2,
+    "file": "a7420e95e3f7-UFCampos-vs-CJ-arg.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "CJ-arg"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 350143,
+    "leg": 1,
+    "file": "a7420e95e3f7-CJ-arg-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "CJ-arg",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 23,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 350130,
+    "leg": 1,
+    "file": "7d04a47da004-UFCampos-vs-agusarmendariz.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "agusarmendariz"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 350130,
+    "leg": 2,
+    "file": "7d04a47da004-agusarmendariz-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "agusarmendariz",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 350090,
+    "leg": 1,
+    "file": "78e39ffd437f-UFCampos-vs-MaxiMosquera.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MaxiMosquera"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 350090,
+    "leg": 2,
+    "file": "78e39ffd437f-MaxiMosquera-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "MaxiMosquera",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 22,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 350046,
+    "leg": 2,
+    "file": "611dddd78e02-UFCampos-vs-MartinCanoARG.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MartinCanoARG"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 350046,
+    "leg": 1,
+    "file": "611dddd78e02-MartinCanoARG-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "MartinCanoARG",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 349953,
+    "leg": 2,
+    "file": "74f1b8ef75bf-UFCampos-vs-rromero96.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "rromero96"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 349953,
+    "leg": 1,
+    "file": "74f1b8ef75bf-rromero96-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "rromero96",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 349926,
+    "leg": 1,
+    "file": "1e8ba4dbe864-UFCampos-vs-LucianaCHA.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "LucianaCHA"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 349926,
+    "leg": 2,
+    "file": "1e8ba4dbe864-LucianaCHA-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "LucianaCHA",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 349890,
+    "leg": 2,
+    "file": "e99e8996b360-UFCampos-vs-epetruzzi.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "epetruzzi"
+    },
+    "score": {
+      "cat": 19,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 349890,
+    "leg": 1,
+    "file": "e99e8996b360-epetruzzi-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "epetruzzi",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 349852,
+    "leg": 1,
+    "file": "77180ebc10d3-UFCampos-vs-MCacciavillani.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MCacciavillani"
+    },
+    "score": {
+      "cat": 7,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 349852,
+    "leg": 2,
+    "file": "77180ebc10d3-MCacciavillani-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "MCacciavillani",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 349742,
+    "leg": 1,
+    "file": "5bd1e66beae5-UFCampos-vs-Federicoivanshaieb-git.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Federicoivanshaieb-git"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 349742,
+    "leg": 2,
+    "file": "5bd1e66beae5-Federicoivanshaieb-git-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "Federicoivanshaieb-git",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 349548,
+    "leg": 1,
+    "file": "063e601e4a0a-UFCampos-vs-GuidoDealbera.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "GuidoDealbera"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 349548,
+    "leg": 2,
+    "file": "063e601e4a0a-GuidoDealbera-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "GuidoDealbera",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 349532,
+    "leg": 1,
+    "file": "ae0d4db105f8-UFCampos-vs-tomascook007.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "tomascook007"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 349532,
+    "leg": 2,
+    "file": "ae0d4db105f8-tomascook007-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "tomascook007",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 349521,
+    "leg": 2,
+    "file": "7e0b7acbf539-UFCampos-vs-JCesarAguilar.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "JCesarAguilar"
+    },
+    "score": {
+      "cat": 26,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 349521,
+    "leg": 1,
+    "file": "7e0b7acbf539-JCesarAguilar-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "JCesarAguilar",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 349514,
+    "leg": 1,
+    "file": "f56e8e6630b6-UFCampos-vs-Akl-PY.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Akl-PY"
+    },
+    "score": {
+      "cat": 1,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 349514,
+    "leg": 2,
+    "file": "f56e8e6630b6-Akl-PY-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "Akl-PY",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 349433,
+    "leg": 1,
+    "file": "47dd7cccd074-UFCampos-vs-GuidoDealbera.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "GuidoDealbera"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 349433,
+    "leg": 2,
+    "file": "47dd7cccd074-GuidoDealbera-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "GuidoDealbera",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 349430,
+    "leg": 1,
+    "file": "b04512fc0530-UFCampos-vs-HRamiroAlbornoz.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "HRamiroAlbornoz"
+    },
+    "score": {
+      "cat": 41,
+      "mouse": 39
+    }
+  },
+  {
+    "match": 349430,
+    "leg": 2,
+    "file": "b04512fc0530-HRamiroAlbornoz-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "HRamiroAlbornoz",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 349291,
+    "leg": 1,
+    "file": "533b98bdb8f9-UFCampos-vs-tomascook007.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "tomascook007"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 349291,
+    "leg": 2,
+    "file": "533b98bdb8f9-tomascook007-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "tomascook007",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 349283,
+    "leg": 1,
+    "file": "f604202b658c-UFCampos-vs-veraguillen.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "veraguillen"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 349283,
+    "leg": 2,
+    "file": "f604202b658c-veraguillen-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "veraguillen",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 349275,
+    "leg": 1,
+    "file": "299427aa0a5c-UFCampos-vs-Ale-Delvalle.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Ale-Delvalle"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 349275,
+    "leg": 2,
+    "file": "299427aa0a5c-Ale-Delvalle-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "Ale-Delvalle",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 17,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 349249,
+    "leg": 1,
+    "file": "712294a477b2-UFCampos-vs-MaxiMosquera.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "MaxiMosquera"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 349249,
+    "leg": 2,
+    "file": "712294a477b2-MaxiMosquera-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "MaxiMosquera",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 29,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 349232,
+    "leg": 1,
+    "file": "6a4c4fced7d1-UFCampos-vs-agusarmendariz.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "agusarmendariz"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 349232,
+    "leg": 2,
+    "file": "6a4c4fced7d1-agusarmendariz-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "agusarmendariz",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 349228,
+    "leg": 2,
+    "file": "8349781b22ec-UFCampos-vs-valenberdev.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "valenberdev"
+    },
+    "score": {
+      "cat": 24,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 349228,
+    "leg": 1,
+    "file": "8349781b22ec-valenberdev-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "valenberdev",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 349169,
+    "leg": 1,
+    "file": "c333a54838f1-UFCampos-vs-LucasAle1994.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "LucasAle1994"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 349169,
+    "leg": 2,
+    "file": "c333a54838f1-LucasAle1994-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "LucasAle1994",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 349165,
+    "leg": 2,
+    "file": "1272300a05cc-UFCampos-vs-JCesarAguilar.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "JCesarAguilar"
+    },
+    "score": {
+      "cat": 21,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 349165,
+    "leg": 1,
+    "file": "1272300a05cc-JCesarAguilar-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "JCesarAguilar",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 349096,
+    "leg": 1,
+    "file": "b33fd8fc4755-UFCampos-vs-LucianaCHA.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "LucianaCHA"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 349096,
+    "leg": 2,
+    "file": "b33fd8fc4755-LucianaCHA-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "LucianaCHA",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 349076,
+    "leg": 2,
+    "file": "58239ff473f1-UFCampos-vs-RafaelSilva-KingOrren.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "RafaelSilva-KingOrren"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 349076,
+    "leg": 1,
+    "file": "58239ff473f1-RafaelSilva-KingOrren-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "RafaelSilva-KingOrren",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 15,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 349059,
+    "leg": 2,
+    "file": "f81596cdc795-UFCampos-vs-CJ-arg.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "CJ-arg"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 349059,
+    "leg": 1,
+    "file": "f81596cdc795-CJ-arg-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "CJ-arg",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 19,
+      "mouse": 12
+    }
+  }
+]

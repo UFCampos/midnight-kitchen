@@ -3,11 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "description": "Cat & mouse bot for Meowtel's Midnight Kitchen challenge",
-  "engines": { "node": ">=20.19" },
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "test": "node --test",
     "check": "node scripts/check.js src/bot.js",
     "arena": "node sim/arena.js",
-    "web": "node scripts/serve.js"
+    "web": "node scripts/serve.js",
+    "replays:pull": "node scripts/meowtel.js pull",
+    "bot:submit": "node scripts/meowtel.js submit"
   }
 }

@@ -2,3 +2,5 @@ node_modules/
 out/
 logs/*.local.*
 .DS_Store
+.meowtel-cookie
+replays/auto/raw/

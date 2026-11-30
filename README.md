@@ -50,3 +50,19 @@ real replays; see `docs/SIM_ASSUMPTIONS.md`.
 ## Use of AI
 Built with Claude Code (Claude Opus 5.5). The design decisions, experiments and every submitted line
 were reviewed and understood by me; see `docs/EXPERIMENTS.md` for what was tried and why.
+
+## meow.tel automation
+
+`scripts/meowtel.js` talks to the same JSON API the site's pages use, with the session cookie of a
+logged-in browser (meow.tel signs in through GitHub). Put the full `Cookie` header value of a meow.tel
+`/api/...` request in `.meowtel-cookie` (git-ignored), or in `MEOWTEL_COOKIE`.
+
+```sh
+npm run replays:pull                         # new replays → replays/auto/*.jsonl (+ index.json)
+npm run bot:submit -- --changelog "..."      # dry run: tests + upload check, shows what would be sent
+npm run bot:submit -- --changelog "..." --yes   # really uploads src/bot.js (plays for Elo)
+```
+
+- `pull` only downloads legs it doesn't have, one request at a time, and stops once the site's
+  older replays are gone. Turn logs are written with the same format as the site's download button.
+- `submit` refuses to upload if the tests or the upload check fail, or if the changelog is over 180 chars.
