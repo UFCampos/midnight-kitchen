@@ -1,2 +1,3 @@
 - 2026-11-30T22:19:44Z cycle 1 started by hand: v4 report (200 matches), v4 frozen, v5 task sent
 - 2026-11-30T22:52:25Z improving: bot thread still running (v5), replays pulled, nothing else
+- 2026-11-30T23:21Z improving: pulled 68 legs; v5 thread still running, no PR yet
