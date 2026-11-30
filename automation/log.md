@@ -2,3 +2,4 @@
 - 2026-11-30T22:52:25Z improving: bot thread still running (v5), replays pulled, nothing else
 - 2026-11-30T23:21Z improving: pulled 68 legs; v5 thread still running, no PR yet
 - 2026-11-30T23:52Z improving: PR #7 (v5) passed gates and merged; submit got HTTP 403 'Please submit from the site' -> blocked, manual upload needed
+- 2026-11-30T23:55Z v5 uploaded by hand by the user (site submission 1092, live); unblocked -> measuring v5 (site version 6)

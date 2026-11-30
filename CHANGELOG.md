@@ -2,6 +2,16 @@
 
 Each entry: version, date, one-line changelog sent to the site, local evidence, live result.
 
+## v5 (2026-11-30)
+
+**Sent to the site:** v5: the cat plans intercepts knowing carriers are slow (0.64 tiles/turn, measured live) and sprints after them from 5 steps. Mouse as v4.
+
+Uploaded by hand from the site (API submit returned 403). Details: PR #7, `docs/EXPERIMENTS.md` section "v5".
+
+**Local evidence** (v5 vs v4): paired real-house eval on 322 live legs, 3 seeds: cat legs +2.68 ±0.97, mouse legs −0.04 ±0.25 (same code); cat vs `escaper-like` +1.27 ±1.01. Arena: 11/11 seeds positive, mean ≈ +1.45 per house, 0 errors/timeouts.
+
+**Live result:** pending (site version 6).
+
 ## v2 (2026-11-25)
 
 **Sent to the site:** v2: mouse goes for cheese by expected value vs hiding tax, hides max 15 turns, drops cheese near a seen cat; cat cuts off carriers. Tuned on real replays.

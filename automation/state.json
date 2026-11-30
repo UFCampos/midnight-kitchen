@@ -1,12 +1,9 @@
 {
-  "phase": "improving",
-  "botVersion": "v4",
-  "liveSiteVersion": 5,
-  "nextVersion": "v5",
-  "uploadedAt": "2026-11-29",
-  "taskSentAt": "2026-11-30T22:20:00Z",
+  "phase": "measuring",
+  "botVersion": "v5",
+  "liveSiteVersion": 6,
+  "nextVersion": "v6",
+  "uploadedAt": "2026-11-30",
   "attempts": 0,
-  "blocked": "upload-403",
-  "lastUploadDeadline": "2026-12-04T21:00:00-03:00",
-  "mergedAt": "2026-11-30"
+  "lastUploadDeadline": "2026-12-04T21:00:00-03:00"
 }
