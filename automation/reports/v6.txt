@@ -1,0 +1,19 @@
+v6 live report
+74 matches over 0.3 h
+W/D/L        38 / 0 / 36  (51% wins)
+Points/match 28.7 - 27.8
+Elo          1043 -> 1171 (+128)
+As cat       15.8 - 14.6 per leg (74 legs)
+As mouse     12.9 - 13.2 per leg (74 legs)
+Worst matches:
+  jsstagno90              23 - 56
+  Orlando3486             13 - 46
+  Gon159x                 13 - 46
+  AMartinaAlvarez         27 - 60
+  Akl-PY                   6 - 38
+Best matches:
+  FranciscoSSequeira      68 - 3
+  candelatorrez           61 - 17
+  Lucas-Ojeda             76 - 38
+
+(posted to Discord)
