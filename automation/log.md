@@ -42,3 +42,4 @@
 - 2026-12-01T20:52:00Z improving: v10 thread still running, no PR yet; pulled replays.
 - 2026-12-01T21:22Z improving: v10 thread still running, no PR yet; pulled 96 legs.
 - 2026-12-01T21:57Z improving: PR #12 Bot v10 passed gates (arena seed 7321 -0.06 ±0.07, targeted-fix exception; paired +0.59), merged; Discord asked for manual upload → awaiting-upload; pulled 88 legs.
+- 2026-12-01T22:22:31Z awaiting-upload: v9 still live, v10 not uploaded yet; pulled replays.
