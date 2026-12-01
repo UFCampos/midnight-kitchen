@@ -28,3 +28,4 @@
 - 2026-12-01T14:27:12Z measuring → improving: v7 reached 91 matches, report posted, sim/bots/v7.js frozen, v8 task sent to bot thread
 - 2026-12-01T14:55:10Z improving: bot thread still running (v8), no PR yet; pulled replays
 - 2026-12-01T15:23:47Z improving: v8 thread still running, no PR yet; pulled replays
+- 2026-12-01T15:50Z improving: pulled 64 legs; v8 thread still running, no PR yet.
