@@ -8,6 +8,7 @@
 // usage: node scripts/paired-eval.js --a sim/bots/v4.js [--b src/bot.js] [--logs replays/auto]
 //          [--seeds N] [--role cat|mouse] [--mice Name=bot,...] [--cats Name=bot,...] [--by-opponent] [--json file]
 //   --role           only the legs we played in this role (default: both)
+//   --by-opponent    for each role, every opponent (and all of them): live vs sim A, catches, deliveries, hidden turns
 //   --version N      only the legs of site version N (from index.json in the log folder; v5 = 6)
 //   --opponents a,b  only the legs against players whose name starts with one of these
 //   --mice / --cats  live player name prefix = rival bot in sim/bots whose mouse / cat half models it;
@@ -128,16 +129,19 @@ function main(argv) {
   }));
   line('whole matches (cat+mouse)', matches);
 
-  if (values['by-opponent']) {
-    console.log('\nour cat legs by opponent: live | sim A  (our catches, their deliveries, hidden turns)');
+  for (const role of values['by-opponent'] ? ['cat', 'mouse'] : []) {
+    const legsOf = rows.filter((x) => x.leg.us === role);
+    if (legsOf.length === 0) continue;
+    console.log(`\nour ${role} legs by opponent: live | sim A  (catches, deliveries, hidden turns)`);
     const byOpp = new Map();
-    for (const r of rows.filter((x) => x.leg.us === 'cat')) byOpp.set(r.leg.opponent, (byOpp.get(r.leg.opponent) || []).concat(r));
-    for (const [opp, group] of [...byOpp].sort((x, y) => mean(x[1].map((r) => r.live)) - mean(y[1].map((r) => r.live)))) {
+    for (const r of legsOf) byOpp.set(r.leg.opponent, (byOpp.get(r.leg.opponent) || []).concat(r));
+    const groups = [...byOpp].sort((x, y) => mean(x[1].map((r) => r.live)) - mean(y[1].map((r) => r.live)));
+    for (const [opp, group] of [['(all)', legsOf], ...groups]) {
       const s = summarize(group, !!b);
       const liveC = mean(group.map((r) => r.leg.result.stats.catches));
       const liveD = mean(group.map((r) => r.leg.result.stats.delivered));
       const liveH = mean(group.map((r) => r.leg.result.stats.hiddenTurns));
-      console.log(`  ${opp.padEnd(24)} ${String(group.length).padStart(2)} legs | live ${mean(s.live).toFixed(1).padStart(6)} (c ${liveC.toFixed(1)} d ${liveD.toFixed(1)} h ${liveH.toFixed(0)}) | sim ${mean(s.simA).toFixed(1).padStart(6)} (c ${s.stat('statsA', (x) => x.catches).toFixed(1)} d ${s.stat('statsA', (x) => x.deliveries).toFixed(1)} h ${s.stat('statsA', (x) => x.hidden).toFixed(0)})${b ? ` | B ${mean(s.simB).toFixed(1)}` : ''}`);
+      console.log(`  ${opp.padEnd(24)} ${String(group.length).padStart(2)} legs | live ${mean(s.live).toFixed(1).padStart(6)} (c ${liveC.toFixed(1)} d ${liveD.toFixed(1)} h ${liveH.toFixed(0)}) | sim ${mean(s.simA).toFixed(1).padStart(6)} (c ${s.stat('statsA', (x) => x.catches).toFixed(1)} d ${s.stat('statsA', (x) => x.deliveries).toFixed(1)} h ${s.stat('statsA', (x) => x.hidden).toFixed(0)})${b ? ` | B ${mean(s.simB).toFixed(1).padStart(6)} (c ${s.stat('statsB', (x) => x.catches).toFixed(1)} d ${s.stat('statsB', (x) => x.deliveries).toFixed(1)} h ${s.stat('statsB', (x) => x.hidden).toFixed(0)})` : ''}`);
     }
   }
   if (values.json) {

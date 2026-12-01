@@ -208,6 +208,9 @@ const SLACK_PENALTIES = [30, 8, 3, 1]; // for slack <= 0, <= 1, <= 2, <= 3; 0 be
 const CAT_HYPOTHESES = 12;       // how many sample tiles summarise the cat-position set
 const RISK_SHARE_OK = 0.25;      // a route is safe if at most this share of the hypotheses can beat us on it
 // Hiding forever loses too (real game: 0 deliveries, 24 tax points against a cat that never moved).
+// Waiting on a hole's door tile instead of inside: allowed while the cat needs at least this many turns to get
+// there (worst case over where it may be). One step takes us back in, so 3 leaves a turn to spare.
+const DOOR_SAFE_TURNS = 3;
 const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, go for cheese anyway (tunnelling counts as hiding too)
 // Real game: caught twice carrying cheese toward a cat seen 2-3 tiles away (heavy turns pin us).
 // Live: 31 drops in one game. We dropped because the cat was coming, stepped off, and picked the
@@ -1191,7 +1194,7 @@ function createMouseBrain(ctx) {
     catTilesTurn: 0,
     lastSeenCat: null,    // { x, y, facing, stamina, turn }
     pendingTunnel: null,  // { from, to } right after we ask for a tunnel, to measure its speed
-    waited: 0,            // turns spent waiting in holes since our last pickup (patience, see riskTolerance)
+    waited: 0,            // turns spent waiting in holes or on their doors since our last pickup (patience, see riskTolerance)
     dropped: null,        // { tile, turn } of the last cheese we dropped (see DROP_COOLDOWN_TURNS)
     committed: false,     // we left because we were fed up with waiting: keep going unless we see the cat
   };
@@ -1413,15 +1416,37 @@ function safeIfDropped(view, path) {
 }
 
 /**
- * Last check before moving when we see the cat: never end next to tiles it can
- * reach this turn (2 with a sprint). If the planned step is unsafe, take the
- * safe option closest to the goal; if none is safe, the one farthest from the cat.
+ * The tiles a seen cat can be on at the end of this turn: where it stands, one
+ * step away, or two in a straight line if it can afford a sprint. A catch is
+ * ending on the same tile, swapping, or being on the tile a sprint crosses, and
+ * all of those tiles are in this set. (A diagonal neighbour is not: the cat
+ * needs two turns to get there.)
+ */
+function catReach(g, cat) {
+  const from = cat.tiles[0];
+  const reach = new Map([[from, 'step']]);
+  for (const d of DIRS) {
+    const one = neighbor(g, from, d);
+    if (!isWalkable(g, one)) continue;
+    reach.set(one, 'step');
+    const two = neighbor(g, one, d);
+    if (cat.sprints > 0 && isWalkable(g, two) && !reach.has(two)) reach.set(two, 'sprint');
+  }
+  return reach;
+}
+
+/**
+ * Last check before moving when we see the cat: never end on a tile it can reach
+ * this turn (see catReach). If the planned step is unsafe, take the safe option
+ * closest to the goal. If none is safe, one only a sprint reaches (it may not
+ * sprint), then the one farthest from the cat. The live mice that dodge like this
+ * were never caught by our cat in the open; v6 also avoided the diagonal tiles,
+ * often found nothing safe and fell back to a tile the cat could sprint to.
  */
 function guardStep(g, view, next, goal) {
   if (view.cat.quality !== 'seen') return next;
-  const catSteps = distanceFrom(g, 'cat', view.cat.tiles[0]);
-  const reach = view.cat.sprints > 0 ? 2 : 1;
-  const unsafe = (t) => g.kind[t] !== HOLE && catSteps[t] <= reach;
+  const reach = catReach(g, view.cat);
+  const unsafe = (t) => g.kind[t] !== HOLE && reach.has(t);
   if (!unsafe(next)) return next;
 
   const goalDist = goal >= 0 ? distanceFrom(g, 'mouse', goal) : null;
@@ -1432,9 +1457,10 @@ function guardStep(g, view, next, goal) {
     if (best < 0 || (goalDist && goalDist[t] < goalDist[best])) best = t;
   }
   if (best >= 0) return best;
+  const catSteps = distanceFrom(g, 'cat', view.cat.tiles[0]);
+  const danger = (t) => (reach.get(t) === 'step' ? 1 : 0);
   for (const t of options) {
-    const far = g.kind[t] === HOLE ? FAR : catSteps[t];
-    if (best < 0 || far > (g.kind[best] === HOLE ? FAR : catSteps[best])) best = t;
+    if (best < 0 || danger(t) < danger(best) || (danger(t) === danger(best) && catSteps[t] > catSteps[best])) best = t;
   }
   return best;
 }
@@ -1459,6 +1485,17 @@ function stepAction(g, view, next, goal, debug, path) {
   if (goal >= 0) action.debugTiles.push([tileX(g, goal), tileY(g, goal), 1]);
   for (const t of (path || []).slice(0, 20)) action.debugTiles.push([tileX(g, t), tileY(g, t), 0.5]);
   return action;
+}
+
+/**
+ * Can we wait on this door tile (a hole entrance) this turn instead of inside the hole?
+ * Hiding costs a cat point every hidingTaxEvery turns; standing outside costs nothing while
+ * the cat is far: no news of it (no bell, so it is beyond hearing), or it needs at least
+ * DOOR_SAFE_TURNS to get here. Live (v6, 74 legs) we hid 117 turns a leg, 52 of them with
+ * the cat 11+ tiles away.
+ */
+function doorIsSafe(view, door) {
+  return view.catTime === null || view.catTime[door] >= DOOR_SAFE_TURNS;
 }
 
 /** The number of the hole on this tile (for debug text). */
@@ -1511,7 +1548,10 @@ function mouseOutside(ctx, est, obs, view, mem) {
       const reason = safeIfDropped(view, home.path) ? 'the cat would beat us home'
         : seen && obs.you.heavy ? 'heavy turn with the cat in sight'
           : catNear ? 'cat close, cannot dodge while carrying' : '';
-      if (reason) {
+      // A drop takes the whole turn: not on a tile a seen cat can reach this turn (live, 34 of our
+      // 144 catches were such drops), unless it is a heavy turn and we could not move anyway.
+      const dropTurnSafe = !seen || obs.you.heavy || !catReach(g, view.cat).has(view.here);
+      if (reason && dropTurnSafe) {
         mem.dropped = { tile: view.here, turn: obs.turn };
         return { move: 'STAY', drop: true, debug: `dropping cheese: ${reason} (hole ${holeNumber(g, home.goal)})` };
       }
@@ -1526,15 +1566,26 @@ function mouseOutside(ctx, est, obs, view, mem) {
   const cheese = fetchableCheese(g, obs, mem);
   const fetch = bestRoute(view, cheese, (c) => carrySlow * ctx.holeDist[c]);
   // Committed (we left fed up with waiting): turning back now would only buy more tax.
-  if (fetch && (worthTheRisk(ctx, fetch.risk, 0) || mem.committed)) {
+  // On a door tile we are waiting, as in a hole: the same patience applies (see mouseInHole).
+  const doorOf = g.holes.findIndex((h) => h.entrance === view.here);
+  const fedUp = doorOf >= 0 && mem.waited >= MAX_HIDE_TURNS;
+  if (fetch && (worthTheRisk(ctx, fetch.risk, doorOf >= 0 ? mem.waited : 0) || mem.committed || fedUp)) {
+    if (doorOf >= 0) {
+      mem.committed = fedUp && !worthTheRisk(ctx, fetch.risk, mem.waited);
+      mem.waited = 0;
+    }
     const why = `going for cheese at ${where(fetch.goal)}${fetch.risk > 0 ? ` (risk ${fetch.risk.toFixed(2)})` : ''}${mem.committed ? ', committed' : ''}`;
     return stepAction(g, view, fetch.path[0], fetch.goal, why, fetch.path);
   }
   // Not safe (or no cheese): hide. The route already minimises danger, so even
   // an unsafe one is our best bet; guardStep still dodges a cat we can see.
+  const why = fetch ? 'cheese unsafe' : 'no cheese';
+  if (doorOf >= 0 && doorIsSafe(view, view.here)) {
+    mem.waited++;
+    return { move: 'STAY', debug: `${why}: waiting at the door of hole ${doorOf} (${mem.waited} turns)` };
+  }
   const hide = bestRoute(view, holeTiles);
   if (!hide) return stepAction(g, view, escapeStep(ctx, view), -1, 'no hole reachable: moving away from the cat');
-  const why = fetch ? 'cheese unsafe' : 'no cheese';
   return stepAction(g, view, hide.path[0], hide.goal, `${why}, hiding in hole ${holeNumber(g, hide.goal)}${hide.safe ? '' : ' (unsafe)'}`, hide.path);
 }
 
@@ -1549,7 +1600,14 @@ function mouseOutside(ctx, est, obs, view, mem) {
 function mouseInHole(ctx, est, mem, obs, view, cur) {
   const g = ctx.grid;
   const cheese = fetchableCheese(g, obs, mem);
-  if (cheese.length === 0) return { move: 'STAY', debug: 'in hole, no cheese on the floor: waiting' };
+  // Waiting is cheaper on the door tile than in here, when the cat is far enough (see doorIsSafe).
+  const door = g.holes[cur].entrance;
+  const toDoor = dirBetween(g, view.here, door);
+  const canWaitAtDoor = toDoor !== 'STAY' && doorIsSafe(view, door);
+  if (cheese.length === 0) {
+    if (canWaitAtDoor) return { move: toDoor, debug: `no cheese on the floor: waiting at the door of hole ${cur}` };
+    return { move: 'STAY', debug: 'in hole, no cheese on the floor: waiting' };
+  }
 
   const carrySlow = slowFactor(est, true);
   const options = g.holes.map((h, i) => {
@@ -1595,6 +1653,7 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
   }
   mem.waited++;
   const risk = fetch ? fetch.risk.toFixed(2) : 'none';
+  if (canWaitAtDoor) return { move: toDoor, debug: `no safe route to cheese (risk ${risk}): waiting at the door of hole ${cur}` };
   return { move: 'STAY', debug: `waiting in hole ${cur} (${mem.waited} turns): no safe route to cheese (risk ${risk})` };
 }
 
