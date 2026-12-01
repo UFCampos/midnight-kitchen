@@ -105,15 +105,16 @@ test('cat sprints to cut off a carrier out of sight when only a sprint gets ther
   assert.equal(action.sprint, true, action.debug);
 });
 
-test('cat walks to the hole of a carrier it cannot catch up with, keeping its stamina', () => {
+test('cat gives up a carrier it cannot catch up with and goes back to guarding the cheese', () => {
   // Picked up at (4,3), two tiles from the entrance (4,1): the cat at (7,5) is about 4 turns late
-  // even sprinting, more than LATE_SPRINT_TURNS.
+  // even sprinting, more than LATE_SPRINT_TURNS. v7 walked on to the hole; v8 guards the other cheese.
   const action = catBot()(catObs({
     turn: 2,
     you: { x: 7, y: 5, facing: 'W', stamina: 10 },
+    cheese: [[1, 5]],
     events: [{ type: 'pickup', x: 4, y: 3 }],
   }));
-  assert.match(action.debug, /^cutting off carrier at 4,1/);
+  assert.match(action.debug, /^guarding/);
   assert.notEqual(action.sprint, true, action.debug);
 });
 

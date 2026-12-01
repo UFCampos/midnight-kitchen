@@ -179,8 +179,8 @@ const BELIEF_DEBUG_TILES = 10;   // how many top belief tiles to draw in the rep
 const CARRIER_SPEED_GUESS = 0.65; // tiles per turn of a carrying mouse (live: 0.64 over 1,809 carries)
 const CARRIER_GRACE_TURNS = 6;    // keep cutting this many turns past when it should have got home
 // Cutting off a carrier we cannot reach in time: still sprint to its hole if we are at most this many turns
-// late (its heavy turns may hold it up). Later than that, walk and keep the stamina: a mouse that reads it
-// gets bolder against a tired cat (arena vs v5: always sprinting -0.2 a match, within 2 turns +2.4).
+// late (its heavy turns may hold it up). Later than that the carrier is gone: we go back to guarding instead
+// (v5-v7 walked on to its hole; always sprinting there lost to a mouse that reads our stamina).
 const LATE_SPRINT_TURNS = 2;
 
 // ---- mouse tuning
@@ -901,10 +901,11 @@ function scentTrail(g, scent, here) {
  * The mouse picked up cheese out of our sight: it is now heading slowly to a hole.
  * Guess it takes the shortest way to the nearest hole (live: 97% of the deliveries)
  * and go to the first tile of that way we can reach before it does: walking if that
- * is in time, sprinting if only that is. Too late for all of them: go to the hole
- * entrance (it has to come past us), sprinting if we are only a little late, since
- * heavy turns may still hold it up. Live, v5 always walked here and was in time for
- * 2% of the carries; sprinting would have made 13%. Returns null when the guess is stale.
+ * is in time, sprinting if only that is. Too late for all of them: sprint to the hole
+ * entrance if we are only a little late (heavy turns may still hold it up), else the
+ * plan is `hopeless` and the caller goes back to guarding. Live, v5 always walked here
+ * and was in time for 2% of the carries; sprinting would have made 13%. Returns null
+ * when the guess is stale.
  */
 function cutCarrierPlan(ctx, mem, obs, here) {
   const g = ctx.grid;
@@ -923,14 +924,20 @@ function cutCarrierPlan(ctx, mem, obs, here) {
   }
   const entrance = way.length - 1;
   const lateBy = turnsToCover(catDist[way[entrance]], sprints) - ((entrance + 1) / CARRIER_SPEED_GUESS - elapsed);
-  return { target: way[entrance], way, sprint: lateBy <= LATE_SPRINT_TURNS };
+  const hopeless = lateBy > LATE_SPRINT_TURNS;
+  return { target: way[entrance], way, sprint: !hopeless, hopeless };
 }
 
 function catSearch(ctx, mem, obs, here) {
   const g = ctx.grid;
+  // A carrier we cannot reach in time is gone: be back on the guard tile for the next pickup rather than
+  // walk to its hole, follow its scent or hunt it there. Live (v7, worst legs) our cat was on its guard
+  // tile at 10% of the pickups, which it would have covered 71% of the time from there.
+  let backToGuard = false;
   if (mem.carrier) {
     const plan = cutCarrierPlan(ctx, mem, obs, here);
-    if (plan) {
+    if (plan && plan.hopeless) backToGuard = true;
+    else if (plan) {
       mem.target = -1;
       const why = `cutting off carrier at ${tileX(g, plan.target)},${tileY(g, plan.target)}`;
       if (plan.target !== here) return moveToward(ctx, mem, obs, here, plan.target, why, plan.sprint && catCanSprint(mem.est, obs.you.stamina));
@@ -940,7 +947,7 @@ function catSearch(ctx, mem, obs, here) {
       return { move: 'STAY', look: facingToward(g, here, from, obs.you.facing), debug: `${why}: waiting` };
     }
   }
-  const trail = scentTrail(g, obs.scent, here);
+  const trail = backToGuard ? -1 : scentTrail(g, obs.scent, here);
   if (trail >= 0) {
     mem.target = -1;
     return moveToward(ctx, mem, obs, here, trail, `following scent to ${tileX(g, trail)},${tileY(g, trail)}`, false);
@@ -948,7 +955,7 @@ function catSearch(ctx, mem, obs, here) {
 
   const cheese = (obs.cheese || []).map((c) => tileOf(g, c)).filter((i) => isWalkable(g, i));
   const fresh = obs.turn - mem.lastInfoTurn <= BELIEF_FRESH_TURNS;
-  const goal = fresh || cheese.length === 0
+  const goal = (fresh && !backToGuard) || cheese.length === 0
     ? pickHuntTarget(ctx, mem, obs, here)
     : pickGuardTarget(ctx, mem, obs, here, cheese);
 
