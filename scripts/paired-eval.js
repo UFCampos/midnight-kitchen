@@ -8,6 +8,8 @@
 // usage: node scripts/paired-eval.js --a sim/bots/v4.js [--b src/bot.js] [--logs replays/auto]
 //          [--seeds N] [--role cat|mouse] [--mice Name=bot,...] [--cats Name=bot,...] [--by-opponent] [--json file]
 //   --role           only the legs we played in this role (default: both)
+//   --version N      only the legs of site version N (from index.json in the log folder; v5 = 6)
+//   --opponents a,b  only the legs against players whose name starts with one of these
 //   --mice / --cats  live player name prefix = rival bot in sim/bots whose mouse / cat half models it;
 //                    players without one get the first entry named "*" (default: agustin-like).
 //   --b              omit it to only check the model: sim A next to the live result of each leg.
@@ -85,12 +87,24 @@ function main(argv) {
       mice: { type: 'string', default: DEFAULT_MICE },
       cats: { type: 'string', default: DEFAULT_CATS },
       role: { type: 'string' },
+      version: { type: 'string' },
+      opponents: { type: 'string' },
       'by-opponent': { type: 'boolean', default: false },
       json: { type: 'string' },
     },
   });
-  const legs = loadLiveLegs(values.logs.split(',').map((d) => path.resolve(REPO, d)))
-    .filter((l) => !values.role || l.us === values.role);
+  const dirs = values.logs.split(',').map((d) => path.resolve(REPO, d));
+  // Site version of each leg, from the index the replay download writes next to the logs.
+  const versionOf = new Map();
+  for (const dir of dirs) {
+    const index = path.join(dir, 'index.json');
+    if (fs.existsSync(index)) for (const e of JSON.parse(fs.readFileSync(index, 'utf8'))) versionOf.set(e.file, e.version);
+  }
+  const prefixes = values.opponents ? values.opponents.split(',') : null;
+  const legs = loadLiveLegs(dirs)
+    .filter((l) => !values.role || l.us === values.role)
+    .filter((l) => !values.version || versionOf.get(l.file) === Number(values.version))
+    .filter((l) => !prefixes || prefixes.some((p) => l.opponent.startsWith(p)));
   const a = botPath(values.a);
   const b = values.b ? botPath(values.b) : null;
   const rows = evaluate({ legs, a, b, mice: parseModels(values.mice), cats: parseModels(values.cats), seeds: Number(values.seeds) });
