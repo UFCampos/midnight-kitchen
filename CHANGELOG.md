@@ -2,6 +2,16 @@
 
 Each entry: version, date, one-line changelog sent to the site, local evidence, live result.
 
+## v10 (2026-12-01)
+
+**Sent to the site:** v10: after a cat chases the mouse off a door, it waits a turn longer before stepping back out, so a cat pacing near the door no longer keeps it hiding. Cat as v9.
+
+A targeted fix (`automation/CYCLE.md`, gate 2 "Targeted-fix exception"). Details: `docs/EXPERIMENTS.md` section "v10".
+
+**Local evidence** (v10 vs v9): paired real-house eval on the 376 live v9 legs (188 houses), 3 seeds, with `apaggi-like` cats (it reproduces BSantiagoBurke, live 0-10 with 162 hidden turns): mouse legs +0.60 ±0.46, whole matches +0.59 ±0.47, BSantiagoBurke −10.0 → +1.0; with the default cats −0.17 ±0.15, with the v9 cat −0.04 ±0.09. Arena vs v9 (seed 6060, run alone): +0.04 ±0.06, 2W/98D/0L, no errors.
+
+**Live result:** pending.
+
 ## v9 (2026-12-01)
 
 **Sent to the site:** v9: the mouse escapes a cat parked by its door through another hole, and with the cat in sight skips cheese it could not carry home. Cat as v8.
@@ -10,7 +20,7 @@ Details: `docs/EXPERIMENTS.md` section "v9".
 
 **Local evidence** (v9 vs v8): paired real-house eval on the 150 live v8 legs (75 houses), 3 seeds: mouse legs +2.43 ±1.15 (default cat models) and +2.85 ±1.02 (v8 as the cat model), cat legs ±0.1 (same code), whole matches +2.37 ±1.16 / +2.89 ±1.03. Camping replays of the two worst mouse legs: −25.0 → +3.0 and −3.0 → +9.8. Arena vs v8 (100 houses, each run alone): seeds 9191 +3.11, 8282 +3.51, 7171 +1.83, no errors.
 
-**Live result:** pending.
+**Live result** (site version 10, `automation/reports/v9.txt`): 106 matches, 74W/2D/30L, 25.5-17.6 points a match, Elo 1454 → 1626 (+172). Cat 14.2-12.3 per leg, mouse 11.3-5.3.
 
 ## v8 (2026-12-01)
 

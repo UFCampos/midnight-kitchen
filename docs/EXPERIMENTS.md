@@ -548,3 +548,19 @@ of 100 are exact draws), so it cannot pass the "arena > 0" gate on its own. It i
 v9: remember `{ hole, turn }` when the mouse leaves a door for its hole because the door stopped being safe,
 and while that is under 10 turns old pass a margin of 1 to `doorIsSafe` for stepping out and to the camper
 escape. It is worth shipping together with a change that does win the mirror.
+
+### v10 shipped: v9 + narrow DH, under the targeted-fix gate
+Uriel chose a non-inferiority gate for changes aimed at a specific live opponent (`automation/CYCLE.md`,
+gate 2 "Targeted-fix exception"). **v10 = v9 + NDH** (the 10-line change above; cat unchanged). Final numbers
+(`src/bot.js`, all 376 live v9 legs on 188 houses in `replays/auto`, 3 seeds):
+- Paired with `apaggi-like` cats, the model that reproduces BSantiagoBurke's pacing (live 0-10 with 162 hidden
+  turns; sim −10.0 with 176): mouse legs **+0.60 ±0.46**, whole matches **+0.59 ±0.47** (both intervals above
+  0); BSantiagoBurke's leg −10.0 → **+1.0** (hidden turns 176 → 19); cat legs −0.01 ±0.02 (same code).
+- Paired with the default cat models: mouse legs **−0.17 ±0.15** (a small real cost: after being chased in, we
+  sometimes wait inside a little longer than needed). With our v9 cat as the model: −0.04 ±0.09.
+- Arena against v9, 100 houses, seed 6060 (new), run alone: **+0.04 ±0.06** (CI −0.02 .. +0.10), 2W/98D/0L,
+  0 errors, 0 timeouts on both sides.
+- `npm run check`: mouse act avg 1.26 ms, max 5.5 ms on the 41x31 mansion.
+
+Expected live effect: the pacing pattern showed up in 1 of 106 v9 mouse legs (about +11 points there), against
+about −0.17 a leg against agustin-like cats; it is a narrow fix, worth it only if such cats keep appearing.
