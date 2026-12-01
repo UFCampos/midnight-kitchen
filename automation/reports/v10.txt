@@ -1,0 +1,33 @@
+Ranking: #20 of 80, Elo 1557 (-19)
+   #  name                      Elo  last round W/D/L
+   1. Imanol-Meowtel          2052  16/1/3
+   2. Agustin-Meowtel         1993  15/0/5
+   3. Lucas-Meowtel           1920  15/0/5
+   4. APaggiHitta             1918  14/1/5
+   5. Akl-PY                  1880  11/2/7
+  ...
+  18. Euka-e                  1596  14/0/16
+  19. Julianabonet15          1582  4/1/18
+> 20. UFCampos                1557  57/1/21
+  21. joserodrim2             1553  12/1/15
+  22. lauty95                 1542  -
+
+v10 live report
+84 matches over 0.3 h
+W/D/L        58 / 1 / 25  (69% wins)
+Points/match 30.1 - 18.8
+Elo          1617 -> 1568 (-49)
+As cat       14.1 - 13.3 per leg (72 legs)
+As mouse     14.8 - 5.6 per leg (72 legs)
+Worst matches:
+  cubo1991                 4 - 38
+  Bruno-Meowtel            5 - 26
+  Euka-e                  30 - 45
+  joserodrim2             14 - 28
+  fermintaboada           15 - 28
+Best matches:
+  Lucas-Ojeda             88 - 12
+  isabelagreda            72 - 8
+  FranciscoSSequeira      56 - 1
+
+(posted to Discord)
