@@ -44,3 +44,4 @@
 - 2026-12-01T21:57Z improving: PR #12 Bot v10 passed gates (arena seed 7321 -0.06 ±0.07, targeted-fix exception; paired +0.59), merged; Discord asked for manual upload → awaiting-upload; pulled 88 legs.
 - 2026-12-01T22:22:31Z awaiting-upload: v9 still live, v10 not uploaded yet; pulled replays.
 - 2026-12-01T22:52:08Z awaiting-upload: pulled 64 new legs; newest live submission still v9, waiting for the user to upload v10.
+- 2026-12-01T23:22:03Z awaiting-upload → measuring: v10 live (submission 1200, uploaded 23:10Z); expecting site version 11, 0 matches yet. Pulled 46 legs.
