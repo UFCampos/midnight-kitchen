@@ -319,3 +319,46 @@ brought it to max 6.7 ms, p99 1.7 ms (v5: max 7.5 ms), with the same results (se
 - Arena against v5, 100 houses, each run alone: seeds 24601 **+4.23**, 31337 **+4.48**, 2718 **+2.73**,
   0 errors, 0 timeouts (with 9001 / 4242 / 555 above: 6 of 6 positive).
 - `npm run check`: cat act avg 0.39 ms, max 5.8 ms on the 41x31 mansion.
+
+## v7 (2026-12-01): the mouse, against cats that catch it next to them or make it hide
+Live v6 (site version 7, `automation/reports/v6.txt`, 74 matches): 38W/0D/36L, Elo 1043 → 1171; our cat
+15.8-14.6 per leg, our mouse 12.9-13.2: now the mouse is the weak role (its code is the same since v4). Worst:
+jsstagno90 23-56, Orlando3486 13-46, Gon159x 13-46, AMartinaAlvarez 27-60, Akl-PY 6-38. Data: our mouse's 74
+v6 legs, and its 513 live legs of every version.
+
+### How our mouse loses (74 v6 mouse legs)
+- A leg: 4.3 deliveries (12.9 points) against 1.95 catches (5.9) and 117 hidden turns (7.8 points of hiding
+  tax). We pick up 10.5 cheeses a leg and drop 5.9 of them.
+- Catches: in 138 of 144 the cat was in sight the turn before, 126 times right next to us. 51 (35%) came while
+  **dropping the cheese** next to the cat (a drop takes the whole turn), 82 while walking toward a hole into
+  its reach. v6's guard step counted every tile within 2 steps of a seen cat as unsafe, including the diagonal
+  ones the cat cannot reach in one turn, so next to the cat it found nothing safe and fell back to the
+  farthest tile, often one the cat could sprint to.
+- Hidden turns: 55 a leg waiting in a hole, 45 tunneling; in 52 of the 117 the cat was 11+ tiles away. Worst
+  case: Ale-Delvalle's cat camped next to the only reachable cheese, and we sat in a hole for 323 turns and lost
+  0-21 without ever being in danger.
+- Sim vs live on these legs (`paired-eval.js --by-opponent`, which now covers mouse legs; default cat models):
+  live −0.3 per leg (1.9 catches, 4.3 deliveries, 118 hidden), sim v6 −3.5 (2.5, 4.8, 165). The models are
+  harsher than the average live cat, with the same failure modes (Akl-PY −29 live, −25 sim).
+
+### Mouse experiments (paired on the 74 v6 mouse legs, 3 seeds; arena against v6, 100 houses)
+| Exp | Change | Paired | Arena vs v6 (seeds 101 / 202) | Kept? |
+|---|---|---|---|---|
+| **M1** | the guard step uses the cat's exact next-turn reach (its tile, one step, a straight sprint it can afford); no drop on a tile a seen cat can reach, unless it is a heavy turn | **+4.95 ±1.44** vs v6; all 513 mouse legs (2 seeds): **+5.12 ±0.64** | +4.96 / +5.20 | ✅ |
+| M2 | wait on the hole's door tile instead of inside while the cat needs 3+ turns to get there (`DOOR_SAFE_TURNS`) | +4.86 ±1.44 vs M1 | +5.53 / +7.80 | → M2p |
+| M2-4 | the same with 4 turns | +4.73 ±1.58 vs M1 | +5.07 / +6.30 | ❌ |
+| **M2p** | M2, and waiting on the door counts toward patience (fed up after 15 turns, as in the hole) | +0.11 ±0.74 vs M2 | **+6.59 / +7.52** | ✅ more deliveries than M2 |
+| T10 / T15 | tunnel only to save 10 / 15 turns (v6: 6) | −0.05 ±0.54 / +0.03 ±0.74 vs M2p | — | ❌ |
+| B6 / B4 | go for cheese as if the risk were 0.6 / 0.4 of the estimate (we dodge now) | +0.11 ±1.32 / −4.10 ±1.50 vs M2p | — | ❌ B4 goes out more and delivers less |
+
+In the sim (74 houses), from v6 to M1 + M2p: catches 2.5 → 0.8 a leg, hidden turns 165 → 74, deliveries
+4.8 → 4.4. In the arena, v6's cat catches our mouse 127-166 times per 100 legs instead of about 320, and our
+hiding tax halves (411-466 points per 100 legs instead of 823-934).
+
+**v7 = v6 + M1 + M2p** (cat unchanged). Final numbers (`src/bot.js`):
+- Paired on the 74 v6 houses (`node scripts/paired-eval.js --a v6 --b src/bot.js --version 7 --seeds 3`): mouse
+  legs **+9.87 ±1.71**, cat legs +0.00 (same code), whole matches **+9.87 ±1.71**.
+- Paired on all 513 live mouse legs (`--role mouse --seeds 2`): **+10.05 ±0.76** per mouse leg.
+- Arena against v6, 100 houses, each run alone: seeds 4711 **+6.56**, 1999 **+7.72**, 8080 **+5.34**, 0 errors,
+  0 timeouts (with 101 / 202 above: 5 of 5 positive).
+- `npm run check`: mouse act avg 1.18 ms, max 5.6 ms on the 41x31 mansion.
