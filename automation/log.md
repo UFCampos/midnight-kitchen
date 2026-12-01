@@ -6,3 +6,4 @@
 - 2026-12-01T00:23Z measuring: v5 72 matches (36% W, Elo -51), report to Discord, froze sim/bots/v5.js, v6 task sent → improving
 - 2026-12-01T00:52:18Z improving: pulled 66 new legs; bot thread still running, no v6 PR yet
 - 2026-12-01T01:22:29Z improving: pulled replays; bot thread still running, no PR yet
+- 2026-12-01T01:52:27Z improving: thread idle, no Bot v6 PR; nudge sent (attempt 1)
