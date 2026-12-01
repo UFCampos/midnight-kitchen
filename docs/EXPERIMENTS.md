@@ -480,3 +480,40 @@ against 362-377): with the cat in sight we wait more instead of fetching cheese 
 - Arena against v8, 100 houses, each run alone: seeds 9191 **+3.11**, 8282 **+3.51**, 7171 **+1.83**, 0 errors,
   0 timeouts.
 - `npm run check`: mouse act avg 1.18 ms, max 5.2 ms on the 41x31 mansion.
+
+## v10 (2026-12-01): no version shipped
+Live v9 (site version 10, `automation/reports/v9.txt`, 106 matches): 74W/2D/30L, Elo 1454 → 1626; our cat
+14.2-12.3 per leg, our mouse 11.3-5.3. Worst: Orlando3486 8-33, BSantiagoBurke 20-40, Julianabonet15 11-29,
+Lucas-Meowtel 8-26, Imanol-Meowtel 4-21. Data: the 212 v9 legs (`index.json` version 10, read from the main
+checkout before the cycle committed them). No candidate beat v9 in the mirror arena, so none was proposed.
+
+### The losing replays
+- Cat legs by house kind: ranch −2.3 per leg, pantry −1.1, kitchen +0.4, cottage +5.7, mansion +6.3. The worst
+  cat legs are top mice on ranch, kitchen and pantry (0-2 catches, 6-9 deliveries).
+- At pickups while guarding, the cat stood on its guard tile 37% of the time (4.7 steps away on average): the
+  cheese taken could be cut off from where it stood 47% of the time, from its guard tile 76%.
+- 94% of the delivered carries used the hole nearest to the pickup; the 25 that did not (6%, 11% on ranch)
+  all avoided a hole our cat was closer to.
+- Mouse legs: the worst were long hides. Orlando's cat chases the mouse home, then waits by that hole's door
+  (232 turns on one door) and walks to the next hole it uses: 45 tunnels for 1 delivery (3-18). Live, our mouse
+  tunnels 8 times a leg (45 turns, 3 tax points); 29% of the tunnels are followed by another tunnel within 20
+  turns with no pickup.
+- BSantiagoBurke (0-10, 162 hidden turns), reproduced by `apaggi-like` (sim −10.0, 176 hidden): the cat paces
+  between two tiles at exactly `DOOR_SAFE_TURNS` from our door, and we step out and back in every turn (taxed
+  half the time); the camper escape never fires because the door looks safe whenever we are inside.
+
+### Experiments (paired on the 106 v9 legs, 2 seeds; arena against v9, 100 houses)
+| Exp | Change | Paired | Arena vs v9 | Kept? |
+|---|---|---|---|---|
+| H1 (cat) | keep the current guard tile when the cheese changes if it covers at least the best count minus one | +0.38 ±1.20 (v9 mouse) | −0.19 / −0.01 | ❌ |
+| GS (cat) | plan the guard tile with the stamina we have, not full stamina | −0.13 ±0.91 (v9 mouse), −1.05 ±1.14 (`agustin-like`) | +0.30 | ❌ |
+| T1 (mouse) | any hole whose door a seen cat watches is remembered as camped (no tunnelling back in) | −0.21 ±0.58 (default cats), −0.31 ±0.51 (v9 cat), −0.08 ±0.18 (`apaggi-like`) | — | ❌ |
+| RT (mouse) | twice the tunnel gain needed within 20 turns of arriving through a tunnel | −0.31 ±0.47 (v9 cat), −0.15 ±0.29 (`apaggi-like`) | — | ❌ |
+| TMG10 / MHT10 / MHT25 | `TUNNEL_MIN_GAIN` 10; `MAX_HIDE_TURNS` 10 / 25 | −0.63 ±0.84 / +0.48 ±1.09 / −0.92 ±0.85 (v9 cat) | — | ❌ noise |
+| DH (mouse) | one more turn of margin to step out onto a door than to stay on it | **+1.00 ±0.89** (`apaggi-like`; BSantiagoBurke −10.0 → 0.0, hidden 176 → 22), −0.44 ±0.75 (default cats), −0.17 ±0.35 (v9 cat) | −0.25 / −0.04 / −0.60 (seed 4646, run alone) | ❌ fixes the pacing cat, but the extra margin keeps us inside (taxed) against ordinary cats |
+
+Neither role improved against our own v9 in the mirror arena. Static parking replays of the worst mouse legs
+(Orlando, BSantiagoBurke, Lucas-Meowtel) did not reproduce the live losses: those cats chase and follow the
+mouse between holes. Next steps worth trying: a cat model built from Orlando's moves (chase on sight, then wait
+by the door of the hole the mouse used, then move on to the next door) to work on the mouse against such cats,
+and a DH variant that only adds the margin after the mouse was chased in from the same door in the last turns.
