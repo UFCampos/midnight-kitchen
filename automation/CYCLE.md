@@ -44,6 +44,10 @@ measuring ──(≥ MIN_MATCHES on the live version)──▶ improving ──(
   1. `npm test` passes, `npm run check` passes.
   2. Fresh-seed arena (a seed the PR does not mention, 100 houses) against the frozen live bot:
      mean diff > 0 and no errors or timeouts.
+     **Targeted-fix exception** (user decision 2026-12-01): a change aimed at a specific live opponent
+     may instead pass with arena mean diff >= -0.5 with 0 inside its confidence interval (no errors or
+     timeouts), PLUS a paired eval vs a sim opponent model validated against real replays that is
+     > 0 with its ±interval above 0. The PR must name the model and its live evidence.
   3. The paired real-house evaluation the PR reports (`scripts/live-vs-sim.js` or equivalent) is > 0
      against the live version.
   4. `web/bots/index.json` lists none of our own versions.
