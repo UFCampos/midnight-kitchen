@@ -167,6 +167,7 @@ const HUNT_DIST_WEIGHT = 0.1;    // prefer nearby belief peaks: score = mass / (
 const TARGET_COMMIT_TURNS = 8;   // keep a hunt target this long unless a much better one shows up (no zigzag)
 const COMMIT_RATIO = 0.6;        // ...where "much better" means the old target scores under 60% of the best
 const GUARD_SWITCH_RATIO = 0.8;  // switch guarded cheese only if the new one is 20% closer to the mouse (expected)
+const GUARD_SLACK = 2;           // turns to spare we want when cutting off a carrier from our waiting tile
 const CHASE_SPRINT_DIST = 3;     // sprint after a visible mouse we cannot intercept only when this close
 // A carrier moves 0.64 tiles a turn (live): sprinting, we close in 1.4 tiles a turn, so chase it hard.
 // Not from farther: a mouse that drops its cheese when chased (v4's does) leaves us without the stamina
@@ -248,11 +249,12 @@ function makeGrid(map) {
   // other neighbour, so paths never "pass through" holes.
   const catAdj = new Array(size);
   const mouseAdj = new Array(size);
-  const grid = { W, H, size, kind, holes, catAdj, mouseAdj, walkableCount: 0, cache: { cat: new Map(), mouse: new Map() } };
+  const grid = { W, H, size, kind, holes, catAdj, mouseAdj, walkable: [], walkableCount: 0, cache: { cat: new Map(), mouse: new Map() } };
   for (let i = 0; i < size; i++) {
     catAdj[i] = [];
     mouseAdj[i] = [];
     if (!isWalkable(grid, i)) continue;
+    grid.walkable.push(i);
     grid.walkableCount++;
     for (const d of DIRS) {
       const n = neighbor(grid, i, d);
@@ -612,6 +614,8 @@ function createCatBrain(ctx) {
     targetMode: '',
     targetSince: 0,
     carrier: null,          // { from, turn }: where and when the mouse was last known to carry cheese
+    guardCheese: -1,        // the cheese we think the mouse goes for next
+    guard: null,            // the waiting tile picked for the current cheese (see pickGuardTarget)
   };
 
   /** @param {CatObservation} obs @returns {ActionObject} */
@@ -987,10 +991,10 @@ function pickHuntTarget(ctx, mem, obs, here) {
 
 /**
  * The cheese the mouse is most likely to reach first: the smallest expected
- * distance from the mouse (under our belief) to it. We stand on it, so the
- * mouse has to come past us to score it.
+ * distance from the mouse (under our belief) to it. Sticky: we only switch to
+ * another cheese if it is clearly closer to the mouse.
  */
-function pickGuardTarget(ctx, mem, obs, here, cheese) {
+function likeliestCheese(ctx, mem, cheese) {
   const g = ctx.grid;
   const b = mem.belief;
   const expectedDist = (c) => {
@@ -1005,9 +1009,87 @@ function pickGuardTarget(ctx, mem, obs, here, cheese) {
     const v = expectedDist(c);
     if (v < bestValue) { best = c; bestValue = v; }
   }
-  const current = mem.targetMode === 'guard' && cheese.includes(mem.target) ? mem.target : -1;
-  if (current < 0 || bestValue < GUARD_SWITCH_RATIO * expectedDist(current)) remember(mem, 'guard', best, obs.turn);
-  return { tile: mem.target, why: `guarding cheese ${tileX(g, mem.target)},${tileY(g, mem.target)}` };
+  const current = cheese.includes(mem.guardCheese) ? mem.guardCheese : -1;
+  if (current < 0 || bestValue < GUARD_SWITCH_RATIO * expectedDist(current)) mem.guardCheese = best;
+  return mem.guardCheese;
+}
+
+/**
+ * The carry route of a cheese: the tiles a carrier walks from it to the nearest
+ * hole (the guess cutCarrierPlan makes), each with the turns it needs to get
+ * there counted from when we hear of the pickup (one turn after it).
+ */
+function carryRoute(ctx, cheeseTile) {
+  const g = ctx.grid;
+  const way = walkDownhill(g, g.mouseAdj, ctx.holeDist, cheeseTile, 60).filter((t) => g.kind[t] !== HOLE);
+  return way.map((tile, i) => ({ tile, turns: (i + 1) / CARRIER_SPEED_GUESS - 1 }));
+}
+
+/**
+ * For every tile: the turns to spare if we wait there and then cut off the carrier
+ * of this cheese (negative: too late). Standing on the cheese covers it for good.
+ */
+function cutOffSlackMap(ctx, cheeseTile, sprints, coverTurns) {
+  const g = ctx.grid;
+  const slack = new Float64Array(g.size).fill(-FAR);
+  for (const r of carryRoute(ctx, cheeseTile)) {
+    const d = distanceFrom(g, 'cat', r.tile); // the cat graph is undirected: d[x] is also the way from x
+    for (const x of g.walkable) {
+      if (d[x] < FAR && r.turns - coverTurns[d[x]] > slack[x]) slack[x] = r.turns - coverTurns[d[x]];
+    }
+  }
+  slack[cheeseTile] = FAR;
+  return slack;
+}
+
+/**
+ * Where to wait for the next pickup when we have no fresh news of the mouse: the
+ * tile from which we can cut off the carriers of the most cheeses, with GUARD_SLACK
+ * turns to spare if possible; among those, the closest to the cheese the mouse
+ * most likely goes for. Live (v5 stood on that cheese, 703 pickups): the cheese
+ * taken could be cut off from the cat's tile 34% of the time, from the best tile
+ * 89%, and one tile covered every cheese in 74% of the pickups.
+ */
+function pickGuardTarget(ctx, mem, obs, here, cheese) {
+  const g = ctx.grid;
+  const likely = likeliestCheese(ctx, mem, cheese);
+  // Plan with the stamina we will have back while waiting (unknown sprint cost: one sprint).
+  const sprints = catSprintsLeft(mem.est, ctx.rules.catStaminaMax || obs.you.stamina);
+  // The slack maps only change with the cheese on the floor (and our sprints), the choice also with the
+  // likeliest cheese: keep them meanwhile (a mansion has ~1,300 tiles to try).
+  const key = `${cheese.join(',')}|${sprints}`;
+  if (!mem.guard || mem.guard.key !== key) {
+    const coverTurns = [];
+    for (let d = 0; d <= g.walkableCount; d++) coverTurns.push(turnsToCover(d, sprints));
+    mem.guard = { key, slacks: cheese.map((c) => cutOffSlackMap(ctx, c, sprints, coverTurns)), likely: -1, best: null };
+  }
+  if (mem.guard.likely !== likely) {
+    mem.guard.likely = likely;
+    mem.guard.best = bestGuardTile(ctx, mem.guard.slacks, likely);
+  }
+  const best = mem.guard.best;
+  remember(mem, 'guard', best.tile, obs.turn);
+  return { tile: best.tile, why: `guarding ${best.covered}/${cheese.length} cheese routes from ${tileX(g, best.tile)},${tileY(g, best.tile)}` };
+}
+
+/** The guard tile: most cheeses covered, then the most turns to spare (up to GUARD_SLACK), then closest to the likeliest one. */
+function bestGuardTile(ctx, slacks, likely) {
+  const g = ctx.grid;
+  const toLikely = distanceFrom(g, 'cat', likely);
+  let best = null;
+  for (const x of g.walkable) {
+    if (toLikely[x] >= FAR) continue;
+    let covered = 0;
+    let margin = GUARD_SLACK;
+    for (const s of slacks) {
+      if (s[x] >= 0) { covered++; margin = Math.min(margin, s[x]); }
+    }
+    if (!best || covered > best.covered || (covered === best.covered
+      && (margin > best.margin || (margin === best.margin && toLikely[x] < best.toLikely)))) {
+      best = { tile: x, covered, margin, toLikely: toLikely[x] };
+    }
+  }
+  return best;
 }
 
 /**
