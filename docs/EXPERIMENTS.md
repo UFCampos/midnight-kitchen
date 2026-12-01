@@ -362,3 +362,59 @@ hiding tax halves (411-466 points per 100 legs instead of 823-934).
 - Arena against v6, 100 houses, each run alone: seeds 4711 **+6.56**, 1999 **+7.72**, 8080 **+5.34**, 0 errors,
   0 timeouts (with 101 / 202 above: 5 of 5 positive).
 - `npm run check`: mouse act avg 1.18 ms, max 5.6 ms on the 41x31 mansion.
+
+## v8 (2026-12-01): the cat, kept on station
+Live v7 (site version 8, `automation/reports/v7.txt`, 91 matches): 51W/2D/38L, Elo 1211 → 1287; our cat
+16.2-17.8 per leg, our mouse 14.3-6.8: the cat is the weak role again. Worst: ortega-pablo 15-46, mbrandolini
+12-36, Agustin-Meowtel 4-27, jsstagno90 12-33, GianGrav 18-39. Data: the version 8 legs in the main
+checkout's `replays/auto` (91 cat legs at the start, 192 at the end as the cycle kept pulling replays; every
+comparison below is paired on the same legs).
+
+### How the best mice beat our cat (v7)
+- On the 11 worst cat legs (−19 to −28): 141 carries, 111 delivered, 4 caught. Our cat got within 3 steps of
+  the carrier in only 24 of them (5 delivered). Over all 91 legs: carries it got that close to, 36 of 392
+  delivered (9%); the others, 503 of 556 (90%).
+- At their pickups our cat was a median 17 walking steps away (p25 12, p75 20). On those legs it was hunting
+  the belief 31% of the turns, cutting off carriers 27%, following scent 11%, and guarding 8.6%.
+- From its guard tile the cheese picked up would have been covered 71% of the time (78% over all legs), but at
+  the pickups the cat stood on its guard tile 10% of the time (24%), on average 12 steps (7.4) away from it:
+  it was still coming back from chasing stale information (old scent, hunting after news, carriers it could
+  no longer reach).
+
+### A model of the best live mice: our own v7 mouse
+On the worst legs our v7 mouse (exact dodge, waiting on the door, risk-aware routes) is close to live:
+Fpaganoni −21.5 vs −28, tobigonzalez99 −23.5 vs −25, Orlando3486 −22.8 vs −19.5, AMartinaAlvarez −16.5 vs
+−16, GianGrav −12.5 vs −15, with about 1 catch and 10 deliveries a leg as live. It is too strong on average
+(−13.8 vs −1.6 over the 91 legs), and `agustin-like` too weak (+2.1), so every cat change had to hold against
+both.
+
+### Cat experiments (paired on the live v7 cat legs, 2 seeds; arena against v7, 100 houses, seeds 101 / 202)
+| Exp | Change | vs v7 mouse | vs `agustin-like` | Arena vs v7 | Kept? |
+|---|---|---|---|---|---|
+| C2 | guard tile: among the best, the closest to the cat (v7: to the likeliest cheese) | −0.44 ±1.26 | +0.76 ±1.29 | — | ❌ |
+| C3 | guard instead of hunting while the mouse is most likely in a hole | −0.31 ±1.07 | +0.55 ±1.27 | — | ❌ |
+| V1 | pounce sprints only at a carrier | −2.18 ±1.17 | — | — | ❌ sprint pounces pay even against a dodger |
+| V2 | sprint pounce only if it catches 2+ more replies than walking | −2.87 ±1.27 | — | — | ❌ |
+| V4 | sprint to a guard tile 8+ steps away, with full stamina | −0.12 ±1.32 | +0.53 ±1.51 | — | ❌ |
+| **S4** | a hopeless cut-off (late by more than `LATE_SPRINT_TURNS` even sprinting): back to the guard tile, no scent, no hunt (v7 walked on to the carrier's hole) | **+1.74 ±1.10** | +0.66 ±1.49 | +2.61 / +0.74 | ✅ |
+| S4 + C2 / + C3 | | −0.15 / −0.38 vs S4 | +0.75 (C2) | — | ❌ |
+| S4, `LATE_SPRINT_TURNS` 1 / 3 | | +0.24 / +0.21 vs S4 | — | — | ❌ |
+| scent | S4, and use only scent of strength 0.4+ (`SCENT_MIN`, v7: 0.15) | +0.35 ±0.95 vs S4 | **+2.71 ±1.17** | — | → SF |
+| fresh | S4, and hunt the belief 6 turns after news (`BELIEF_FRESH_TURNS`, v7: 12) | **+1.28 ±0.95** vs S4 | +1.39 ±1.08 | — | → SF |
+| **SF** | S4 + scent + fresh | **+3.96 ±1.00** vs S4 | **+5.86 ±1.14** | **+5.58 / +6.04** | ✅ |
+| SF neighbours | scent 0.6 / hunt 4 / hunt 8 turns | −0.17 / +0.48 / −1.34 vs SF | — | — | ❌ |
+| door 2 (mouse) | wait on the door while the cat needs 2+ turns (v7: 3) | mouse legs −0.39 ±0.96 | — | +0.90 / +1.23 | ❌ |
+
+The two thresholds help much more together than apart: both cut the time spent on stale information, and
+only together do they leave the cat on its guard tile for most pickups. In the arena the v7 mouse delivers
+about 1.5 fewer cheeses a leg against the v8 cat (672-728 per 100 legs, against ~870 against the v7 cat).
+
+**v8 = v7 + S4 + SF** (mouse unchanged). Final numbers (`src/bot.js`), paired on the 442 live v7 legs (221
+houses) in the main checkout's `replays/auto`, 3 seeds (`node scripts/paired-eval.js --a <v7> --b src/bot.js
+--logs <replays> --version 8 --seeds 3 --mice ...`):
+- Mice played by `agustin-like`: cat legs **+7.23 ±0.91**, mouse legs +0.01 ±0.13 (same code), whole matches
+  **+7.24 ±0.92**.
+- Mice played by our v7 mouse: cat legs **+4.79 ±0.84**, mouse legs −0.12 ±0.17, whole matches **+4.67 ±0.85**.
+- Arena against v7, 100 houses, each run alone: seeds 5150 **+4.63** (one timeout on our side; the rerun gave
+  +4.92 with none, and one on v7's: machine hiccups), 6262 **+6.86**, 7373 **+5.56**, 0 errors.
+- `npm run check`: cat act avg 0.36 ms, max 5.3 ms on the 41x31 mansion.

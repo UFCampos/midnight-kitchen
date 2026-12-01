@@ -105,16 +105,42 @@ test('cat sprints to cut off a carrier out of sight when only a sprint gets ther
   assert.equal(action.sprint, true, action.debug);
 });
 
-test('cat walks to the hole of a carrier it cannot catch up with, keeping its stamina', () => {
+test('cat gives up a carrier it cannot catch up with and goes back to guarding the cheese', () => {
   // Picked up at (4,3), two tiles from the entrance (4,1): the cat at (7,5) is about 4 turns late
-  // even sprinting, more than LATE_SPRINT_TURNS.
+  // even sprinting, more than LATE_SPRINT_TURNS. v7 walked on to the hole; v8 guards the other cheese.
   const action = catBot()(catObs({
     turn: 2,
     you: { x: 7, y: 5, facing: 'W', stamina: 10 },
+    cheese: [[1, 5]],
     events: [{ type: 'pickup', x: 4, y: 3 }],
   }));
-  assert.match(action.debug, /^cutting off carrier at 4,1/);
+  assert.match(action.debug, /^guarding/);
   assert.notEqual(action.sprint, true, action.debug);
+});
+
+test('cat ignores an old, weak scent and guards the cheese instead', () => {
+  // Strength 0.3 means the mouse was there about 14 turns ago: v7 followed it (SCENT_MIN 0.15).
+  const action = catBot()(catObs({
+    you: { x: 2, y: 3, facing: 'E', stamina: 10 },
+    scent: [[3, 3, 0.3]],
+    cheese: [[6, 5]],
+  }));
+  assert.match(action.debug, /^guarding/);
+});
+
+test('cat goes back to guarding 8 turns after its last news of the mouse', () => {
+  // A delivery at hole 0 is news: the cat hunts there for BELIEF_FRESH_TURNS (6; v7: 12), then guards.
+  const bot = catBot();
+  let action = null;
+  for (let turn = 1; turn <= 9; turn++) {
+    action = bot(catObs({
+      turn,
+      you: { x: 6, y: 4, facing: 'W', stamina: 10 },
+      cheese: [[6, 5]],
+      events: turn === 1 ? [{ type: 'delivered', hole: 0 }] : [],
+    }));
+  }
+  assert.match(action.debug, /^guarding/);
 });
 
 test('cat does not sprint without stamina', () => {
