@@ -38,3 +38,4 @@
 - 2026-12-01T19:22:19Z awaiting-upload: user uploaded v9 (submission 1180 live, site version 10 assumed — no matches yet) → measuring.
 - 2026-12-01T19:52:56Z measuring: 106 v9 matches (70% wins, +172 Elo), report posted, froze sim/bots/v9.js, v10 task sent → improving.
 - 2026-12-01 20:22Z improving: v10 thread still running, no PR yet; pulled 84 legs
+- 2026-12-01 20:47Z improving: thread finished with no PR (no v10 candidate beat v9); nudge 1/3 sent (Orlando cat model + narrower DH). report.js now leads with the live ranking.
