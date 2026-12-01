@@ -177,6 +177,10 @@ const BELIEF_DEBUG_TILES = 10;   // how many top belief tiles to draw in the rep
 // the cheese up (event), so we can cut its way home instead of chasing a blurry belief.
 const CARRIER_SPEED_GUESS = 0.65; // tiles per turn of a carrying mouse (live: 0.64 over 1,809 carries)
 const CARRIER_GRACE_TURNS = 6;    // keep cutting this many turns past when it should have got home
+// Cutting off a carrier we cannot reach in time: still sprint to its hole if we are at most this many turns
+// late (its heavy turns may hold it up). Later than that, walk and keep the stamina: a mouse that reads it
+// gets bolder against a tired cat (arena vs v5: always sprinting -0.2 a match, within 2 turns +2.4).
+const LATE_SPRINT_TURNS = 2;
 
 // ---- mouse tuning
 const DEFAULT_CAT_SPRINTS = 3;   // assume a fresh cat can sprint this many times until we learn the cost
@@ -888,9 +892,12 @@ function scentTrail(g, scent, here) {
 
 /**
  * The mouse picked up cheese out of our sight: it is now heading slowly to a hole.
- * Guess it takes the shortest way to the nearest hole and go to the first tile of
- * that way we can reach before it does. Too late for all of them: wait at the
- * hole entrance (it has to come past us). Returns null when the guess is stale.
+ * Guess it takes the shortest way to the nearest hole (live: 97% of the deliveries)
+ * and go to the first tile of that way we can reach before it does: walking if that
+ * is in time, sprinting if only that is. Too late for all of them: go to the hole
+ * entrance (it has to come past us), sprinting if we are only a little late, since
+ * heavy turns may still hold it up. Live, v5 always walked here and was in time for
+ * 2% of the carries; sprinting would have made 13%. Returns null when the guess is stale.
  */
 function cutCarrierPlan(ctx, mem, obs, here) {
   const g = ctx.grid;
@@ -901,12 +908,15 @@ function cutCarrierPlan(ctx, mem, obs, here) {
     return null;
   }
   const catDist = distanceFrom(g, 'cat', here);
-  let target = way[way.length - 1];
+  const sprints = catSprintsLeft(mem.est, obs.you.stamina);
   for (let i = 0; i < way.length; i++) {
     const mouseTurnsLeft = (i + 1) / CARRIER_SPEED_GUESS - elapsed;
-    if (catDist[way[i]] <= mouseTurnsLeft) { target = way[i]; break; }
+    if (catDist[way[i]] <= mouseTurnsLeft) return { target: way[i], way, sprint: false };
+    if (turnsToCover(catDist[way[i]], sprints) <= mouseTurnsLeft) return { target: way[i], way, sprint: true };
   }
-  return { target, way };
+  const entrance = way.length - 1;
+  const lateBy = turnsToCover(catDist[way[entrance]], sprints) - ((entrance + 1) / CARRIER_SPEED_GUESS - elapsed);
+  return { target: way[entrance], way, sprint: lateBy <= LATE_SPRINT_TURNS };
 }
 
 function catSearch(ctx, mem, obs, here) {
@@ -916,7 +926,7 @@ function catSearch(ctx, mem, obs, here) {
     if (plan) {
       mem.target = -1;
       const why = `cutting off carrier at ${tileX(g, plan.target)},${tileY(g, plan.target)}`;
-      if (plan.target !== here) return moveToward(ctx, mem, obs, here, plan.target, why, false);
+      if (plan.target !== here) return moveToward(ctx, mem, obs, here, plan.target, why, plan.sprint && catCanSprint(mem.est, obs.you.stamina));
       // On the spot: face the way the mouse comes from.
       const idx = plan.way.indexOf(here);
       const from = idx > 0 ? plan.way[idx - 1] : mem.carrier.from;
