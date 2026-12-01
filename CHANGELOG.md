@@ -2,6 +2,16 @@
 
 Each entry: version, date, one-line changelog sent to the site, local evidence, live result.
 
+## v9 (2026-12-01)
+
+**Sent to the site:** v9: the mouse escapes a cat parked by its door through another hole, and with the cat in sight skips cheese it could not carry home. Cat as v8.
+
+Details: `docs/EXPERIMENTS.md` section "v9".
+
+**Local evidence** (v9 vs v8): paired real-house eval on the 150 live v8 legs (75 houses), 3 seeds: mouse legs +2.43 ±1.15 (default cat models) and +2.85 ±1.02 (v8 as the cat model), cat legs ±0.1 (same code), whole matches +2.37 ±1.16 / +2.89 ±1.03. Camping replays of the two worst mouse legs: −25.0 → +3.0 and −3.0 → +9.8. Arena vs v8 (100 houses, each run alone): seeds 9191 +3.11, 8282 +3.51, 7171 +1.83, no errors.
+
+**Live result:** pending.
+
 ## v8 (2026-12-01)
 
 **Sent to the site:** v8: the cat drops hopeless carrier chases and stale trails (hunts 6 turns after news, not 12) to stay on its guard tile for the next pickup. Mouse as v7.
@@ -10,7 +20,7 @@ Details: `docs/EXPERIMENTS.md` section "v8".
 
 **Local evidence** (v8 vs v7): paired real-house eval on the 442 live v7 legs (221 houses), 3 seeds: cat legs +7.23 ±0.91 with `agustin-like` mice and +4.79 ±0.84 with our v7 mouse as the model of the best mice; mouse legs ±0.1 (same code); whole matches +7.24 ±0.92 / +4.67 ±0.85. Arena vs v7 (100 houses, each run alone): seeds 5150 +4.63, 6262 +6.86, 7373 +5.56, no errors.
 
-**Live result:** pending.
+**Live result** (site version 9, `automation/reports/v8.txt`): 79 matches, 51W/2D/26L, 29.8-19.8 points a match, Elo 1400 → 1432 (+32). Cat 15.9-13.7 per leg, mouse 14.3-6.5.
 
 ## v7 (2026-12-01)
 

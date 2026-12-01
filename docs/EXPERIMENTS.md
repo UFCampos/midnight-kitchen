@@ -418,3 +418,65 @@ houses) in the main checkout's `replays/auto`, 3 seeds (`node scripts/paired-eva
 - Arena against v7, 100 houses, each run alone: seeds 5150 **+4.63** (one timeout on our side; the rerun gave
   +4.92 with none, and one on v7's: machine hiccups), 6262 **+6.86**, 7373 **+5.56**, 0 errors.
 - `npm run check`: cat act avg 0.36 ms, max 5.3 ms on the 41x31 mansion.
+
+## v9 (2026-12-01): cats parked by our door, and the carry home
+Live v8 (site version 9, `automation/reports/v8.txt`, 79 matches): 51W/2D/26L, Elo 1400 → 1432; our cat
+15.9-13.7 per leg, our mouse 14.3-6.5. Worst: Bruno-Meowtel 5-56, APaggiHitta 3-30, Agustin-Meowtel 15-32,
+Akl-PY 18-34, PablitoCortes 20-34. Data: the 150 v8 legs in `replays/auto` (`index.json` version 9).
+
+### The worst matches
+- Bruno-Meowtel: cat leg 5-36 (0 catches, 12 deliveries, ranch), mouse leg **0-20** (0 deliveries, 303 hidden
+  turns). APaggiHitta: cat leg 3-6, mouse leg **0-24** (363 hidden turns, mansion). Agustin-Meowtel: cat leg
+  3-30 (0 catches, 10 deliveries, ranch).
+- Both mouse disasters are the same: a cat parked 4 steps from the door of the hole we were in (Bruno's at
+  (10,9) for 323 turns, APaggi's at (20,15) for 330+). We waited inside; fed up after 15 turns we stepped out,
+  saw the cat (which cancels the run) and went back in. Their other holes (7 on Bruno's ranch, 2 on APaggi's
+  mansion) were 20+ steps from the cat; we tunnelled 4 times in Bruno's leg and never in APaggi's.
+- Our mouse picked up 10.2 cheeses a leg and dropped 5.2 of them (caught carrying 0.08 a leg).
+- Cat legs by house kind: ranch −3.1 per leg (8 holes), kitchen −2.9, cottage +1.0, pantry +8.7, mansion
+  +9.5. While guarding, the cheese picked up could be cut off from the cat's tile 34-35% of the time on ranch and
+  kitchen against 60-62% on pantry and mansion. 75% of the pickups while guarding happened more than 6 tiles
+  from the cat (64% of those delivered); within sight range 12-15% were delivered, facing them or not.
+
+### Replaying the camping legs
+None of the sim cats camps like that (`apaggi-like` gives 0-0 on APaggi's house), and from the live start our
+mouse simply picks another hole. So the two cases were replayed from the moment they went wrong: the live
+house, a cat that walks to the live parking tile and stays there looking around, our mouse starting inside
+the camped hole, 6 seeds. v8 loses **0-25** (377 hidden turns) on APaggi's house, as live, and −3.0 (213
+hidden) on Bruno's.
+
+### Experiments
+Cat (paired on the 75 v8 cat legs, 2 seeds; mice played by our v8 mouse, the model of the best mice, and by
+`agustin-like`):
+
+| Exp | Change | vs v8 mouse | vs `agustin-like` | Kept? |
+|---|---|---|---|---|
+| G1 | guard tile that leaves uncovered only cheese far from the holes (instead of covering the most) | −1.97 ±1.30 | −0.27 ±1.73 | ❌ |
+| thresholds | `CHASE_SPRINT_CARRIER` 7, `CHASE_SPRINT_DIST` 2 / 4, `CARRIER_GRACE_TURNS` 3 | −0.54 / +0.28 / −0.33 / +0.19 | — | ❌ a local optimum |
+| V3 | no sprint pounce at a light mouse that has a reply out of our reach | −1.45 ±1.37 (arena −1.34) | −3.81 ±1.54 | ❌ sprint pounces catch mice that could have dodged |
+
+Mouse (camping replays as above; paired on the 75 v8 mouse legs, 2 seeds, default cat models; arena against v8):
+
+| Exp | Change | Camping replays (APaggi / Bruno) | Paired | Arena vs v8 | Kept? |
+|---|---|---|---|---|---|
+| F1 | after `MAX_HIDE_TURNS` with a cat parked by our door, tunnel to the hole whose door it needs longest to reach | −25.0 → −15.2 / −3.2 → +9.8 | +0.27 ±0.28 vs v8 | +0.16 / −0.03 | → F1b |
+| **F1b** | F1, and keep away from the camped hole until the cat is seen elsewhere (at most 100 turns): out of earshot, the tunnel costs sent us straight back to it | **−25.0 → +3.0** (hidden 377 → 32) / **−3.0 → +9.8** | −0.16 ±0.30 vs v8 | +0.31 / −0.13 | ✅ |
+| M-carry | the risk of fetching a cheese includes carrying it home (to the nearest hole, at carrying speed) | — | −2.83 ±1.63 vs F1b | +1.84 / +1.29 | ❌ too timid against cats that do not cut off carriers |
+| carry ½ | M-carry at half weight | — | +0.03 ±0.09 | +0.55 | ❌ |
+| **carrySeen** | M-carry only with the cat in sight (its position is then exact) | — | **+2.33 ±1.38** (default cats), **+3.37 ±1.30** (v8 cat as the model) vs F1b | **+3.25 / +3.06 / +1.75** | ✅ |
+| thresholds | `PICKUP_CAT_STEPS` 7, `DROP_NEAR_CAT` 2, `RISK_SHARE_OK` 0.15 | — | — | +0.80 / +0.43 / −0.43 | ❌ noise |
+
+No cat change held against both models this time: the cat sits at a local optimum of what was tried. v9's
+gains come from the mouse, which is where the two worst matches were lost. In the arena gate runs below (seeds
+9191, 8282, 7171), v8's cat caught our mouse 138-143 times per 100 legs while our identical cat caught v8's
+mouse 178-201 times; we delivered 730-800 cheeses against v8's 646-749, and paid more hiding tax (459-489
+against 362-377): with the cat in sight we wait more instead of fetching cheese we would drop.
+
+**v9 = v8 + F1b + carrySeen** (cat unchanged). Final numbers (`src/bot.js`), paired on the 150 live v8 legs
+(75 houses), 3 seeds (`node scripts/paired-eval.js --a v8 --b src/bot.js --version 9 --seeds 3`):
+- Default models: mouse legs **+2.43 ±1.15**, cat legs −0.06 ±0.10 (same code), whole matches **+2.37 ±1.16**.
+- Our v8 bot as both models (`--mice "*=sim/bots/v8.js" --cats "*=sim/bots/v8.js"`): mouse legs
+  **+2.85 ±1.02**, cat legs +0.04 ±0.13, whole matches **+2.89 ±1.03**.
+- Arena against v8, 100 houses, each run alone: seeds 9191 **+3.11**, 8282 **+3.51**, 7171 **+1.83**, 0 errors,
+  0 timeouts.
+- `npm run check`: mouse act avg 1.18 ms, max 5.2 ms on the 41x31 mansion.
