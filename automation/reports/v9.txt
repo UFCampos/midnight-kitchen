@@ -1,0 +1,19 @@
+v9 live report
+106 matches over 0.5 h
+W/D/L        74 / 2 / 30  (70% wins)
+Points/match 25.5 - 17.6
+Elo          1454 -> 1626 (+172)
+As cat       14.2 - 12.3 per leg (106 legs)
+As mouse     11.3 - 5.3 per leg (106 legs)
+Worst matches:
+  Orlando3486              8 - 33
+  BSantiagoBurke          20 - 40
+  Julianabonet15          11 - 29
+  Lucas-Meowtel            8 - 26
+  Imanol-Meowtel           4 - 21
+Best matches:
+  NDanielGutierrez        63 - 16
+  RocioArias7             61 - 16
+  LELautaroEmilioLotoski  52 - 8
+
+(posted to Discord)

@@ -96,12 +96,41 @@ async function postDiscord(text) {
   if (!res.ok) throw new Error(`Discord webhook: HTTP ${res.status} ${await res.text()}`);
 }
 
-module.exports = { buildReport, postDiscord };
+const RANKING_TOP = 5;    // leaders shown in the ranking section
+const RANKING_AROUND = 2; // rows shown above and below our own row
+
+/**
+ * Current leaderboard from the site: the top rows plus the rows around ours.
+ * Needs the session cookie (same as `meowtel.js`), so it is fetched live, not from saved data.
+ */
+async function buildRanking() {
+  const { api } = require('./meowtel.js');
+  const [{ leaderboard }, { standing }] = await Promise.all([api('/api/leaderboard'), api('/api/my-bot')]);
+  const row = (r) => {
+    const lr = r.lastRound ? `${r.lastRound.wins}/${r.lastRound.draws}/${r.lastRound.losses}` : '-';
+    const mark = r.rank === standing.rank ? '>' : ' ';
+    return `${mark}${String(r.rank).padStart(3)}. ${String(r.name).slice(0, 22).padEnd(22)} ${String(r.elo).padStart(5)}  ${lr}`;
+  };
+  const near = leaderboard.filter((r) => r.rank > RANKING_TOP && Math.abs(r.rank - standing.rank) <= RANKING_AROUND);
+  const sign = standing.eloChange >= 0 ? '+' : '';
+  return [
+    `Ranking: #${standing.rank} of ${standing.of}, Elo ${standing.elo} (${sign}${standing.eloChange})`,
+    '   #  name                      Elo  last round W/D/L',
+    ...leaderboard.filter((r) => r.rank <= RANKING_TOP).map(row),
+    ...(near.length && near[0].rank > RANKING_TOP + 1 ? ['  ...'] : []),
+    ...near.map(row),
+  ].join('\n');
+}
+
+module.exports = { buildReport, buildRanking, postDiscord };
 
 if (require.main === module) {
   const args = parseArgs(process.argv.slice(2));
   (async () => {
-    const { text } = buildReport({ version: args.version, title: typeof args.title === 'string' ? args.title : undefined });
+    let { text } = buildReport({ version: args.version, title: typeof args.title === 'string' ? args.title : undefined });
+    // The ranking needs the site session; if that fails, still send the report and say why.
+    try { text = `${await buildRanking()}\n\n${text}`; }
+    catch (e) { text += `\n\n(ranking unavailable: ${e.message})`; }
     console.log(text);
     if (args.discord) { await postDiscord(text); console.log('\n(posted to Discord)'); }
   })().catch((e) => { console.error(`Error: ${e.message}`); process.exit(1); });
