@@ -7,3 +7,4 @@
 - 2026-12-01T00:52:18Z improving: pulled 66 new legs; bot thread still running, no v6 PR yet
 - 2026-12-01T01:22:29Z improving: pulled replays; bot thread still running, no PR yet
 - 2026-12-01T01:52:27Z improving: thread idle, no Bot v6 PR; nudge sent (attempt 1)
+- 2026-12-01T02:53:21Z improving: v6 gates pass (arena +3.11, paired +6.21); PR #8 merged; submit rejected HTTP 403 "Please submit from the site"; posted to Discord, blocked: upload-403
