@@ -544,5 +544,7 @@ cat chased us off that same door into its hole (and the camper escape uses it in
 | arena vs v9 (seeds 101 / 202) | +0.08 (2W/97D/1L) / −0.32 (1W/94D/5L) |
 
 NDH fixes the pacing cat without DH's cost, but in the mirror arena it almost never triggers (94-97 houses
-of 100 are exact draws), so it cannot pass the "arena > 0" gate on its own. The candidate is
-`node mkndh.js src/bot.js out.js 10` from the cycle scratch (the change is the table row above, 10 lines).
+of 100 are exact draws), so it cannot pass the "arena > 0" gate on its own. It is about 10 lines on top of
+v9: remember `{ hole, turn }` when the mouse leaves a door for its hole because the door stopped being safe,
+and while that is under 10 turns old pass a margin of 1 to `doorIsSafe` for stepping out and to the camper
+escape. It is worth shipping together with a change that does win the mirror.
