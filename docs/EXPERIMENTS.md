@@ -517,3 +517,32 @@ Neither role improved against our own v9 in the mirror arena. Static parking rep
 mouse between holes. Next steps worth trying: a cat model built from Orlando's moves (chase on sight, then wait
 by the door of the hole the mouse used, then move on to the next door) to work on the mouse against such cats,
 and a DH variant that only adds the margin after the mouse was chased in from the same door in the last turns.
+
+### v10, second attempt (the two next steps): still no version shipped
+**1. An Orlando-style cat model (`sim/bots/orlando-like.js`).** Orlando's live leg, segmented: it roams and
+chases the mouse on sight; when the mouse goes into a hole it visits that door for 1-2 turns, heads across the
+house (where our mouse tends to come out) and rushes to pickups; from turn 183 to the end it sat on one
+entrance (hole 3) while our mouse tunnelled between that hole and another. Two versions were built from
+`apaggi-like`:
+- chase any mouse seen, camp ON the door for the rest of the game: our v9 mouse +22.8 a leg in the sim (live
+  +6.0), +26.5 on Orlando's houses (live −3.0);
+- the same, rushing to pickups and drops, and moving on after `DOOR_WAIT` = 15 turns to the door farthest
+  from it (the committed version): +20.8 a leg (hidden turns 96 against 68), +24.7 on Orlando's houses.
+
+Neither reproduces the live losses (the real player stopped our deliveries: 3.5 a leg on its houses, 11.2 in
+the sim), so the ping-pong fixes could not be tuned against it: T1 −0.22 ±0.70, RT +0.19 ±0.52 against
+`orlando-like` (2 seeds), both noise.
+
+**2. Narrow DH (NDH).** The extra turn of margin to step out onto a door applies only for 10 turns after the
+cat chased us off that same door into its hole (and the camper escape uses it in that window).
+
+| Cats | NDH − v9 (paired, mouse legs) |
+|---|---|
+| `apaggi-like` (3 seeds) | **+1.04 ±0.75**; BSantiagoBurke −10.0 → **+1.0** (hidden 176 → 19) |
+| default (2 seeds) | −0.24 ±0.26 (DH: −0.44) |
+| our v9 cat (2 seeds) | −0.02 ±0.17 (DH: −0.17) |
+| arena vs v9 (seeds 101 / 202) | +0.08 (2W/97D/1L) / −0.32 (1W/94D/5L) |
+
+NDH fixes the pacing cat without DH's cost, but in the mirror arena it almost never triggers (94-97 houses
+of 100 are exact draws), so it cannot pass the "arena > 0" gate on its own. The candidate is
+`node mkndh.js src/bot.js out.js 10` from the cycle scratch (the change is the table row above, 10 lines).
