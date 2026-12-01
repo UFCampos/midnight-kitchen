@@ -11,3 +11,5 @@
 - 2026-12-01T06:22:51Z v6 uploaded by hand (site submission 1140, live); uploads are manual from now on (runbook updated) → measuring v6 (site version 7, 0 matches yet)
 - 2026-12-01: measuring, site v7 has 0/60 matches (newest seen v6). Waiting.
 - 2026-12-01T06:53:48Z measuring: v6 had 74 matches (51% W, +0.9 pts/match); report posted, v6 frozen, v7 task sent -> improving
+- 2026-12-01T07:22:55Z improving: v7 thread still running, no PR yet; pulled replays
+- 2026-12-01T07:52:52Z improving: v7 thread still running, no PR yet; pulled replays.
