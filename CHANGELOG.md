@@ -2,6 +2,16 @@
 
 Each entry: version, date, one-line changelog sent to the site, local evidence, live result.
 
+## v8 (2026-12-01)
+
+**Sent to the site:** v8: the cat drops hopeless carrier chases and stale trails (hunts 6 turns after news, not 12) to stay on its guard tile for the next pickup. Mouse as v7.
+
+Details: `docs/EXPERIMENTS.md` section "v8".
+
+**Local evidence** (v8 vs v7): paired real-house eval on the 442 live v7 legs (221 houses), 3 seeds: cat legs +7.23 ±0.91 with `agustin-like` mice and +4.79 ±0.84 with our v7 mouse as the model of the best mice; mouse legs ±0.1 (same code); whole matches +7.24 ±0.92 / +4.67 ±0.85. Arena vs v7 (100 houses, each run alone): seeds 5150 +4.63, 6262 +6.86, 7373 +5.56, no errors.
+
+**Live result:** pending.
+
 ## v7 (2026-12-01)
 
 **Sent to the site:** v7: the mouse dodges the cat's exact reach, never drops cheese next to it, and waits on the hole's door (no hiding tax) while the cat is far. Cat as v6.
@@ -10,7 +20,7 @@ Details: `docs/EXPERIMENTS.md` section "v7".
 
 **Local evidence** (v7 vs v6): paired real-house eval on the 74 v6 houses, 3 seeds: mouse legs +9.87 ±1.71, cat legs +0.00 (same code), whole matches +9.87 ±1.71; on all 513 live mouse legs (2 seeds): +10.05 ±0.76. Arena vs v6 (100 houses, each run alone): seeds 4711 +6.56, 1999 +7.72, 8080 +5.34, 0 errors/timeouts.
 
-**Live result:** pending.
+**Live result** (site version 8, `automation/reports/v7.txt`): 91 matches, 51W/2D/38L, 30.5-24.6 points a match, Elo 1211 → 1287 (+76). Cat 16.2-17.8 per leg, mouse 14.3-6.8.
 
 ## v6 (2026-11-30)
 
