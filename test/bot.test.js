@@ -144,6 +144,40 @@ test('mouse flees from an adjacent cat', () => {
   assert.ok(manhattan(after(me, action), cat) >= 2, `moved ${moveOf(action)}`);
 });
 
+test('mouse next to a cat steps diagonally, out of its reach, not along its sprint line', () => {
+  // Cat at (1,1), we are at (2,1) under the wall; the way to the hole goes E along the row. (3,1)
+  // is two straight tiles from the cat (a sprint), (2,2) is diagonal: the cat cannot get there this
+  // turn. v6 counted every tile within 2 steps as unsafe, found nothing safe and went E.
+  const action = mouseBot()(mouseObs({ cat: { x: 1, y: 1, facing: 'E', stamina: 10 }, bell: 1 }, { x: 2, y: 1 }));
+  assert.equal(moveOf(action), 'S', action.debug);
+});
+
+test('mouse carrying next to a cat does not drop the cheese (a drop takes the turn): it steps away', () => {
+  // Live, 34 of 144 catches of our mouse were drops with the cat able to reach us that turn.
+  const me = [4, 4];
+  const cat = [4, 3];
+  const action = mouseBot()(mouseObs({ cat: { x: cat[0], y: cat[1], facing: 'S', stamina: 10 }, bell: 1 }, { x: me[0], y: me[1], carrying: true }));
+  assert.notEqual(action.drop, true, action.debug);
+  assert.notEqual(moveOf(action), 'STAY', action.debug);
+  assert.ok(manhattan(after(me, action), cat) >= 2, `moved ${moveOf(action)}`);
+});
+
+test('mouse waits on the door tile, not inside the hole, while the cat is far (no hiding tax there)', () => {
+  // The only cheese is next to the cat at (7,5): nothing to fetch. The cat needs 4+ turns to reach
+  // the door (4,1), so we wait there instead of paying a cat point every 15 turns inside.
+  const action = mouseBot()(mouseObs(
+    { cat: { x: 7, y: 5, facing: 'W', stamina: 10 }, bell: 6, cheese: [[7, 4]] },
+    { x: 4, y: 0, inHole: 0 },
+  ));
+  assert.equal(moveOf(action), 'S', action.debug);
+  assert.match(action.debug, /waiting at the door of hole 0/);
+});
+
+test('mouse waiting on the door steps back into the hole when the cat comes close', () => {
+  const action = mouseBot()(mouseObs({ cat: { x: 4, y: 3, facing: 'N', stamina: 10 }, bell: 2, cheese: [[7, 4]] }, { x: 4, y: 1 }));
+  assert.equal(moveOf(action), 'N', action.debug);
+});
+
 test('mouse in cheap mode (game time budget spent) still flees an adjacent cat', () => {
   // A negative budget means "already spent": the guard puts the bot in cheap mode from turn 1.
   const bot = createBot({ role: 'mouse', map: ROOM, rules: { ...RULES, gameTimeMs: -1 } });
