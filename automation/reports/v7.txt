@@ -1,0 +1,19 @@
+v7 live report
+91 matches over 0.5 h
+W/D/L        51 / 2 / 38  (56% wins)
+Points/match 30.5 - 24.6
+Elo          1211 -> 1287 (+76)
+As cat       16.2 - 17.8 per leg (91 legs)
+As mouse     14.3 - 6.8 per leg (91 legs)
+Worst matches:
+  ortega-pablo            15 - 46
+  mbrandolini             12 - 36
+  Agustin-Meowtel          4 - 27
+  jsstagno90              12 - 33
+  GianGrav                18 - 39
+Best matches:
+  GMicheloni              73 - 27
+  RocioArias7             47 - 4
+  veraguillen             49 - 8
+
+(posted to Discord)

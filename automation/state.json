@@ -1,11 +1,11 @@
 {
-  "phase": "measuring",
+  "phase": "improving",
   "botVersion": "v7",
   "liveSiteVersion": 8,
   "nextVersion": "v8",
   "uploadedAt": "2026-12-01",
   "attempts": 0,
   "lastUploadDeadline": "2026-12-04T21:00:00-03:00",
-  "taskSentAt": "2026-12-01T06:53:48.510Z",
+  "taskSentAt": "2026-12-01T14:27:12Z",
   "mergedAt": "2026-12-01T08:27:50.130Z"
 }
