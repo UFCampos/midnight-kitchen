@@ -156,11 +156,15 @@ const FALLBACK_RULES = {
 };
 
 // ---- cat tuning
-const BELIEF_FRESH_TURNS = 12;   // after this many turns without news, stop hunting the belief and guard cheese
+// After this many turns without news, stop hunting the belief and guard the cheese. v7 hunted for 12 and, on
+// its worst live legs, was hunting 31% of the turns and on its guard tile at 10% of the pickups.
+const BELIEF_FRESH_TURNS = 6;
 const TABLE_KEEP = 0.35;         // a table tile we see keeps this share of belief: the mouse may be hidden under it
 const TUNNEL_LEAK = 0.03;        // share of the belief in each hole that spreads to all holes per turn (tunnels)
 const SCENT_DECAY_GUESS = 0.05;  // scent strength lost per turn, until we measure the real value
-const SCENT_MIN = 0.15;          // weaker scent is too old to be worth following
+// Weaker scent is too old to use (to follow or to move the belief): it leads where the mouse was, away from
+// our guard tile. v7 used 0.15; 0.4 together with 6 hunting turns kept the cat on station (docs/EXPERIMENTS.md, v8).
+const SCENT_MIN = 0.4;
 const SCENT_TRUST = 0.5;         // how far a fresh scent pulls the belief toward it (0 = ignore, 1 = replace)
 const SCENT_MAX_RADIUS = 8;      // cap on how far the mouse may have walked since leaving the scent
 const HUNT_DIST_WEIGHT = 0.1;    // prefer nearby belief peaks: score = mass / (1 + w * distance)
