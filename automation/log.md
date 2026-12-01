@@ -15,3 +15,4 @@
 - 2026-12-01T07:52:52Z improving: v7 thread still running, no PR yet; pulled replays.
 - 2026-12-01T08:27:50Z improving: PR #9 (v7) passed gates (fresh seed 31337 +7.64 ±2.73, 0 errors), merged; auto-submit 403, Discord asked for manual upload -> awaiting-upload
 - 2026-12-01T08:52:56Z awaiting-upload: v6 still live, v7 not uploaded yet; pulled replays
+- 2026-12-01T09:22:54Z awaiting-upload: v6 still live, v7 not uploaded yet; pulled replays
