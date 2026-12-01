@@ -215,6 +215,10 @@ const RISK_SHARE_OK = 0.25;      // a route is safe if at most this share of the
 // Waiting on a hole's door tile instead of inside: allowed while the cat needs at least this many turns to get
 // there (worst case over where it may be). One step takes us back in, so 3 leaves a turn to spare.
 const DOOR_SAFE_TURNS = 3;
+// After the cat chased us off a door into its hole, stepping back out onto that door needs one more turn of
+// margin for this many turns. Live v9 vs BSantiagoBurke (0-10, 162 hidden turns), a cat pacing at the edge of
+// the safe distance had us going in and out every turn, taxed half the time (apaggi-like reproduces it).
+const CHASED_IN_TURNS = 10;
 const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, go for cheese anyway (tunnelling counts as hiding too)
 // After escaping a cat parked by a door, keep away from that hole until we see the cat elsewhere, for at most
 // this many turns (out of earshot, the tunnel costs would send us straight back to it).
@@ -1212,6 +1216,7 @@ function createMouseBrain(ctx) {
     dropped: null,        // { tile, turn } of the last cheese we dropped (see DROP_COOLDOWN_TURNS)
     committed: false,     // we left because we were fed up with waiting: keep going unless we see the cat
     campedHole: null,     // { hole, catTile, turn }: a hole we escaped from because a cat was parked by its door
+    chasedIn: null,       // { hole, turn }: the cat made us leave this hole's door for the hole (see CHASED_IN_TURNS)
   };
 
   /** @param {MouseObservation} obs @returns {ActionObject} */
@@ -1525,21 +1530,21 @@ function stepAction(g, view, next, goal, debug, path) {
  * Can we wait on this door tile (a hole entrance) this turn instead of inside the hole?
  * Hiding costs a cat point every hidingTaxEvery turns; standing outside costs nothing while
  * the cat is far: no news of it (no bell, so it is beyond hearing), or it needs at least
- * DOOR_SAFE_TURNS to get here. Live (v6, 74 legs) we hid 117 turns a leg, 52 of them with
- * the cat 11+ tiles away.
+ * DOOR_SAFE_TURNS (+ margin) to get here. Live (v6, 74 legs) we hid 117 turns a leg, 52 of
+ * them with the cat 11+ tiles away.
  */
-function doorIsSafe(view, door) {
-  return view.catTime === null || view.catTime[door] >= DOOR_SAFE_TURNS;
+function doorIsSafe(view, door, margin = 0) {
+  return view.catTime === null || view.catTime[door] >= DOOR_SAFE_TURNS + margin;
 }
 
 /**
- * A cat parked by our door (it can be there within DOOR_SAFE_TURNS): the hole whose door it needs
+ * A cat parked by our door (it can be there within DOOR_SAFE_TURNS + margin): the hole whose door it needs
  * longest to reach, if that door is still safe to wait on once the tunnel trip is over, else -1.
  * Live (v8): APaggiHitta and Bruno-Meowtel parked 4 steps from our door for 300+ turns while their
  * other holes were free, and we lost those legs 0-24 and 0-20 on hiding tax alone.
  */
-function camperEscape(g, est, view, cur) {
-  if (view.catTime === null || doorIsSafe(view, g.holes[cur].entrance)) return -1;
+function camperEscape(g, est, view, cur, margin = 0) {
+  if (view.catTime === null || doorIsSafe(view, g.holes[cur].entrance, margin)) return -1;
   let best = -1;
   let bestSpare = -Infinity;
   g.holes.forEach((h, i) => {
@@ -1638,6 +1643,8 @@ function mouseOutside(ctx, est, obs, view, mem) {
     mem.waited++;
     return { move: 'STAY', debug: `${why}: waiting at the door of hole ${doorOf} (${mem.waited} turns)` };
   }
+  // On a door that is no longer safe: the cat is chasing us in (see CHASED_IN_TURNS).
+  if (doorOf >= 0) mem.chasedIn = { hole: doorOf, turn: obs.turn };
   const hide = bestRoute(view, holeTiles);
   if (!hide) return stepAction(g, view, escapeStep(ctx, view), -1, 'no hole reachable: moving away from the cat');
   return stepAction(g, view, hide.path[0], hide.goal, `${why}, hiding in hole ${holeNumber(g, hide.goal)}${hide.safe ? '' : ' (unsafe)'}`, hide.path);
@@ -1657,7 +1664,11 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
   // Waiting is cheaper on the door tile than in here, when the cat is far enough (see doorIsSafe).
   const door = g.holes[cur].entrance;
   const toDoor = dirBetween(g, view.here, door);
-  const canWaitAtDoor = toDoor !== 'STAY' && doorIsSafe(view, door);
+  // Just chased off this door: one more turn of margin to step back out, so a cat pacing at the edge of the
+  // safe distance does not have us going in and out every turn (and the camper escape sees it as camped).
+  const recentlyChased = mem.chasedIn && mem.chasedIn.hole === cur && obs.turn - mem.chasedIn.turn <= CHASED_IN_TURNS;
+  const stepOutMargin = recentlyChased ? 1 : 0;
+  const canWaitAtDoor = toDoor !== 'STAY' && doorIsSafe(view, door, stepOutMargin);
   if (cheese.length === 0) {
     if (canWaitAtDoor) return { move: toDoor, debug: `no cheese on the floor: waiting at the door of hole ${cur}` };
     return { move: 'STAY', debug: 'in hole, no cheese on the floor: waiting' };
@@ -1699,7 +1710,7 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
   // 400 turns (risk 0.83-1.00) and we scored 0 against 25 tax. guardStep still dodges a seen cat.
   const fedUp = mem.waited >= MAX_HIDE_TURNS;
   // ...but not out of the door a cat is parked by, if another hole is free: tunnel there first.
-  const away = fedUp ? camperEscape(g, est, view, cur) : -1;
+  const away = fedUp ? camperEscape(g, est, view, cur, stepOutMargin) : -1;
   if (away >= 0) {
     mem.pendingTunnel = { from: cur, to: away };
     mem.campedHole = { hole: cur, catTile: view.cat.quality === 'seen' ? view.cat.tiles[0] : -1, turn: obs.turn };

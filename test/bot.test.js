@@ -199,6 +199,23 @@ test('mouse waits on the door tile, not inside the hole, while the cat is far (n
   assert.match(action.debug, /waiting at the door of hole 0/);
 });
 
+test('mouse chased off its door does not step back out while the cat paces at the edge of the safe distance', () => {
+  // Live v9 vs BSantiagoBurke (0-10, 162 hidden turns): the cat paced between two tiles at exactly
+  // DOOR_SAFE_TURNS from our door and we went in and out every turn. Turn 1: the cat at (7,2) needs 2 turns
+  // to the door (4,1), so we go in. Turn 2: it is at (7,4), 3 turns away: v9 stepped back out; now we wait.
+  const bot = mouseBot();
+  const first = bot(mouseObs({ turn: 1, cat: { x: 7, y: 2, facing: 'W', stamina: 10 }, bell: 3, cheese: [[7, 5]] }, { x: 4, y: 1 }));
+  assert.equal(moveOf(first), 'N', first.debug);
+  const second = bot(mouseObs({ turn: 2, cat: { x: 7, y: 4, facing: 'W', stamina: 10 }, bell: 5, cheese: [[7, 5]] }, { x: 4, y: 0, inHole: 0 }));
+  assert.equal(moveOf(second), 'STAY', second.debug);
+});
+
+test('mouse not chased in still steps out onto a door the cat needs DOOR_SAFE_TURNS to reach', () => {
+  // The extra margin only follows a chase: from a quiet hole the same cat position is fine to wait outside.
+  const action = mouseBot()(mouseObs({ cat: { x: 7, y: 4, facing: 'W', stamina: 10 }, bell: 5, cheese: [[7, 5]] }, { x: 4, y: 0, inHole: 0 }));
+  assert.equal(moveOf(action), 'S', action.debug);
+});
+
 test('mouse waiting on the door steps back into the hole when the cat comes close', () => {
   const action = mouseBot()(mouseObs({ cat: { x: 4, y: 3, facing: 'N', stamina: 10 }, bell: 2, cheese: [[7, 4]] }, { x: 4, y: 1 }));
   assert.equal(moveOf(action), 'N', action.debug);
