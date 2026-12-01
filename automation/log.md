@@ -20,3 +20,4 @@
 - 2026-12-01T10:23:01Z awaiting-upload: v7 not live yet (newest submission v6), pulled 72 legs
 - 2026-12-01T10:53:03Z awaiting-upload: v7 not live yet (newest submission v6), pulled 68 legs
 - 2026-12-01T11:23:03Z awaiting-upload: v7 not live yet (newest submission v6), pulled 66 legs
+- 2026-12-01T11:53:20Z awaiting-upload: v7 not live yet (newest submission v6), pulled 74 legs
