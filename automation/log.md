@@ -40,3 +40,4 @@
 - 2026-12-01 20:22Z improving: v10 thread still running, no PR yet; pulled 84 legs
 - 2026-12-01 20:47Z improving: thread finished with no PR (no v10 candidate beat v9); nudge 1/3 sent (Orlando cat model + narrower DH). report.js now leads with the live ranking.
 - 2026-12-01T20:52:00Z improving: v10 thread still running, no PR yet; pulled replays.
+- 2026-12-01T21:22Z improving: v10 thread still running, no PR yet; pulled 96 legs.
