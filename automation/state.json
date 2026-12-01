@@ -1,8 +1,8 @@
 {
-  "phase": "awaiting-upload",
-  "botVersion": "v6",
-  "liveSiteVersion": 7,
-  "nextVersion": "v7",
+  "phase": "measuring",
+  "botVersion": "v7",
+  "liveSiteVersion": 8,
+  "nextVersion": "v8",
   "uploadedAt": "2026-12-01",
   "attempts": 0,
   "lastUploadDeadline": "2026-12-04T21:00:00-03:00",

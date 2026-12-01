@@ -24,3 +24,4 @@
 - 2026-12-01T12:23:11Z awaiting-upload: v7 not live yet (newest submission v6), pulled 62 legs
 - 2026-12-01T12:53:05Z awaiting-upload: v7 not live yet (newest submission v6), pulled 64 legs
 - 2026-12-01T13:24:23Z awaiting-upload: v7 not live yet (newest submission v6), pulled 74 legs
+- 2026-12-01T13:55:16Z awaiting-upload → measuring: v7 live as site version 8 (24/60 matches).
