@@ -5,7 +5,7 @@ updates the state, commits it, and stops. Every run starts with no memory: this 
 are the whole context. Work in `F:\repos\midnight-kitchen` on `main` (`git pull` first).
 
 ```
-measuring ──(≥ MIN_MATCHES on the live version)──▶ improving ──(PR passes the gates)──▶ upload ──▶ measuring
+measuring ──(≥ MIN_MATCHES on the live version)──▶ improving ──(PR passes the gates)──▶ user uploads ──▶ measuring
                                                        │
                                                        └─(PR fails the gates)─▶ feedback to the thread (max 2), then skip
 ```
@@ -48,12 +48,16 @@ measuring ──(≥ MIN_MATCHES on the live version)──▶ improving ──(
      against the live version.
   4. `web/bots/index.json` lists none of our own versions.
   5. Changelog under 180 characters.
-- All gates pass: merge the PR, `git pull`, then
-  `node scripts/meowtel.js submit --changelog "<changelog>" --model "Claude Opus 5.5 (max)" --yes`
-  (only before the last-upload time). Post to Discord: "Uploaded <nextVersion>: <changelog>" plus the
-  gate numbers. Read the new site version with `node scripts/meowtel.js status` (the newest submission).
-  Add a `CHANGELOG.md` entry. Set `phase: "measuring"`, `botVersion: nextVersion`,
-  `liveSiteVersion`, `nextVersion: +1`, `uploadedAt`.
+- All gates pass: merge the PR and `git pull`. **Do NOT upload**: the site rejects automated submits
+  (HTTP 403 "Please submit from the site"), so the user uploads by hand. Post to Discord:
+  "<nextVersion> ready to upload: <changelog>" plus the gate numbers, add a `CHANGELOG.md` entry, and set
+  `phase: "awaiting-upload"`.
+
+## Phase `awaiting-upload`
+- Run `node scripts/meowtel.js status`. If the newest live submission is still the old version: stop.
+- Once the user's upload is live: set `phase: "measuring"`, `botVersion: nextVersion`,
+  `liveSiteVersion` (the new site version seen in `replays/auto/history.json`), `nextVersion: +1`,
+  `uploadedAt`, and a fresh 60-match window.
 - A gate fails: comment the failing numbers to the thread (it keeps working on the same PR), `attempts += 1`.
   After 2 failed attempts: post to Discord "v<next> did not beat the live bot, keeping it", close the PR
   with a comment, and go back to `measuring` with the same live version and a fresh 60-match window.

@@ -8,3 +8,4 @@
 - 2026-12-01T01:22:29Z improving: pulled replays; bot thread still running, no PR yet
 - 2026-12-01T01:52:27Z improving: thread idle, no Bot v6 PR; nudge sent (attempt 1)
 - 2026-12-01T02:53:21Z improving: v6 gates pass (arena +3.11, paired +6.21); PR #8 merged; submit rejected HTTP 403 "Please submit from the site"; posted to Discord, blocked: upload-403
+- 2026-12-01T06:22:51Z v6 uploaded by hand (site submission 1140, live); uploads are manual from now on (runbook updated) → measuring v6 (site version 7, 0 matches yet)
