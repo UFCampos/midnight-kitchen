@@ -240,13 +240,52 @@ test('mouse does not hide forever from a cat that keeps ringing nearby: it goes 
 });
 
 test('mouse leaves alone a cheese a seen cat can reach in a few steps (live: pick up, drop, caught)', () => {
-  // Cheese at (3,3) is one step away but the cat, seen at (7,3), is 4 steps from it; (1,5) is free.
+  // Cheese at (5,3) is one step away but the cat, seen at (8,3), is 3 steps from it. (1,5) is free and
+  // sits on the door of hole 1, so carrying it home is safe too.
+  const map = mapFromRows([
+    '####H######',
+    '#.........#',
+    '#.........#',
+    '#.........#',
+    '#.........#',
+    'H.........#',
+    '###########',
+  ]);
+  const bot = createBot({ role: 'mouse', map, rules: RULES });
+  const action = bot(mouseObs({ cat: { x: 8, y: 3, facing: 'W', stamina: 10 }, bell: 4, cheese: [[5, 3], [1, 5]] }, { x: 4, y: 3 }));
+  assert.notEqual(moveOf(action), 'E', action.debug);
+  assert.match(action.debug, /going for cheese at 1,5/);
+});
+
+test('mouse does not fetch a cheese it could not carry home past a seen cat', () => {
+  // The way to (1,5) is safe, but carrying it back to the only hole (4,0) passes within the reach of the
+  // cat seen at (7,3): we would drop it (live v8: 5.2 drops for 10.2 pickups a leg). v8 went for it.
   const action = mouseBot()(mouseObs(
     { cat: { x: 7, y: 3, facing: 'E', stamina: 10 }, bell: 5, cheese: [[3, 3], [1, 5]] },
     { x: 2, y: 3 },
   ));
-  assert.notEqual(moveOf(action), 'E', action.debug);
-  assert.match(action.debug, /going for cheese at 1,5/);
+  assert.doesNotMatch(action.debug, /going for cheese/);
+});
+
+test('mouse escapes a cat parked by its door through another hole instead of hiding all game', () => {
+  // Live v8: APaggiHitta and Bruno-Meowtel parked 4 steps from our door for 300+ turns; we stayed inside
+  // and lost 0-24 and 0-20 on hiding tax. Here the cat is parked at (3,2) by the door (1,1) of hole 0;
+  // hole 1, at the other end, is free, and the cheese at (8,3) is no cheaper from there. After
+  // MAX_HIDE_TURNS of waiting we tunnel there (v8 kept stepping out next to the cat and back in).
+  const map = mapFromRows([
+    '#H###########H#',
+    '#.............#',
+    '#.............#',
+    '#.............#',
+    '###############',
+  ]);
+  const bot = createBot({ role: 'mouse', map, rules: RULES });
+  let tunnelTurn = -1;
+  for (let turn = 1; turn <= 20 && tunnelTurn < 0; turn++) {
+    const action = bot(mouseObs({ turn, cat: { x: 3, y: 2, facing: 'W', stamina: 10 }, bell: 2.2, cheese: [[8, 3]] }, { x: 1, y: 0, inHole: 0 }));
+    if (action.tunnel === 1) tunnelTurn = turn;
+  }
+  assert.ok(tunnelTurn > 0 && tunnelTurn <= 17, `tunnelled at turn ${tunnelTurn}`);
 });
 
 test('mouse heads to the cheese when no cat is around', () => {

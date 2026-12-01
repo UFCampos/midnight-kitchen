@@ -216,6 +216,9 @@ const RISK_SHARE_OK = 0.25;      // a route is safe if at most this share of the
 // there (worst case over where it may be). One step takes us back in, so 3 leaves a turn to spare.
 const DOOR_SAFE_TURNS = 3;
 const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, go for cheese anyway (tunnelling counts as hiding too)
+// After escaping a cat parked by a door, keep away from that hole until we see the cat elsewhere, for at most
+// this many turns (out of earshot, the tunnel costs would send us straight back to it).
+const CAMPED_HOLE_TURNS = 100;
 // Real game: caught twice carrying cheese toward a cat seen 2-3 tiles away (heavy turns pin us).
 // Live: 31 drops in one game. We dropped because the cat was coming, stepped off, and picked the
 // same cheese up again next turn (it is the closest), with the same cat still coming.
@@ -1208,6 +1211,7 @@ function createMouseBrain(ctx) {
     waited: 0,            // turns spent waiting in holes or on their doors since our last pickup (patience, see riskTolerance)
     dropped: null,        // { tile, turn } of the last cheese we dropped (see DROP_COOLDOWN_TURNS)
     committed: false,     // we left because we were fed up with waiting: keep going unless we see the cat
+    campedHole: null,     // { hole, catTile, turn }: a hole we escaped from because a cat was parked by its door
   };
 
   /** @param {MouseObservation} obs @returns {ActionObject} */
@@ -1215,6 +1219,10 @@ function createMouseBrain(ctx) {
     const you = obs.you;
     updateMouseEstimates(g, est, mem, obs);
     if (obs.cat) mem.lastSeenCat = { ...obs.cat, turn: obs.turn };
+    const camped = mem.campedHole;
+    if (camped && (obs.turn - camped.turn > CAMPED_HOLE_TURNS || (obs.cat && tileIndex(g, obs.cat.x, obs.cat.y) !== camped.catTile))) {
+      mem.campedHole = null;
+    }
 
     if (you.tunneling) {
       return { move: 'STAY', debug: `tunneling to hole ${you.tunneling.to}, ${you.tunneling.turnsLeft} turns left` };
@@ -1400,6 +1408,21 @@ function routeRisk(view, path, turnsAt) {
 }
 
 /**
+ * Risk of a fetch including the carry home: the way to the cheese at our light speed, then the way
+ * from it into the nearest hole at carrying speed. Live (v8) we dropped 5.2 of our 10.2 pickups a leg:
+ * the way there was safe, the way back was not.
+ */
+function fetchRisk(ctx, view, fetch, carrySlow) {
+  const g = ctx.grid;
+  const at = new Map(fetch.path.map((t) => [t, view.mouseDist[t] * view.slow]));
+  const start = view.mouseDist[fetch.goal] * view.slow;
+  walkDownhill(g, g.mouseAdj, ctx.holeDist, fetch.goal, 60).forEach((t, k) => {
+    if (!at.has(t)) at.set(t, start + carrySlow * (k + 1));
+  });
+  return routeRisk(view, [...at.keys()], (t) => at.get(t));
+}
+
+/**
  * The cheapest goal (with an optional extra cost per goal) and the path to it.
  * `safe` = few cat hypotheses can beat us anywhere on the way (see routeRisk),
  * where "beat" is softened by riskTolerance when we have decided to be bold.
@@ -1509,6 +1532,24 @@ function doorIsSafe(view, door) {
   return view.catTime === null || view.catTime[door] >= DOOR_SAFE_TURNS;
 }
 
+/**
+ * A cat parked by our door (it can be there within DOOR_SAFE_TURNS): the hole whose door it needs
+ * longest to reach, if that door is still safe to wait on once the tunnel trip is over, else -1.
+ * Live (v8): APaggiHitta and Bruno-Meowtel parked 4 steps from our door for 300+ turns while their
+ * other holes were free, and we lost those legs 0-24 and 0-20 on hiding tax alone.
+ */
+function camperEscape(g, est, view, cur) {
+  if (view.catTime === null || doorIsSafe(view, g.holes[cur].entrance)) return -1;
+  let best = -1;
+  let bestSpare = -Infinity;
+  g.holes.forEach((h, i) => {
+    if (i === cur) return;
+    const spare = view.catTime[h.entrance] - tunnelTurns(g, est, cur, i);
+    if (spare > bestSpare) { best = i; bestSpare = spare; }
+  });
+  return bestSpare >= DOOR_SAFE_TURNS ? best : -1;
+}
+
 /** The number of the hole on this tile (for debug text). */
 function holeNumber(g, tile) {
   return g.holes.findIndex((h) => h.tile === tile);
@@ -1576,6 +1617,8 @@ function mouseOutside(ctx, est, obs, view, mem) {
   const carrySlow = slowFactor(est, true);
   const cheese = fetchableCheese(g, obs, mem);
   const fetch = bestRoute(view, cheese, (c) => carrySlow * ctx.holeDist[c]);
+  // With the cat in sight, a cheese we could not carry home is not worth fetching (we would drop it).
+  if (fetch && view.cat.quality === 'seen') fetch.risk = fetchRisk(ctx, view, fetch, carrySlow);
   // Committed (we left fed up with waiting): turning back now would only buy more tax.
   // On a door tile we are waiting, as in a hole: the same patience applies (see mouseInHole).
   const doorOf = g.holes.findIndex((h) => h.entrance === view.here);
@@ -1622,6 +1665,7 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
 
   const carrySlow = slowFactor(est, true);
   const options = g.holes.map((h, i) => {
+    if (i !== cur && mem.campedHole && mem.campedHole.hole === i) return { hole: i, travel: 0, cost: Infinity };
     const travel = i === cur ? 0 : tunnelTurns(g, est, cur, i);
     const fromEntrance = distanceFrom(g, 'mouse', h.entrance);
     let trip = Infinity;
@@ -1649,9 +1693,19 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
   // Leave with the exact test we use outside (a safe route to a cheese), so we
   // do not step out and turn straight back in.
   const fetch = bestRoute(view, cheese, (c) => carrySlow * ctx.holeDist[c]);
+  // With the cat in sight, a cheese we could not carry home is not worth fetching (we would drop it).
+  if (fetch && view.cat.quality === 'seen') fetch.risk = fetchRisk(ctx, view, fetch, carrySlow);
   // Fed up with waiting: go anyway. Live, a cat that never moved kept every route "risky" for
   // 400 turns (risk 0.83-1.00) and we scored 0 against 25 tax. guardStep still dodges a seen cat.
   const fedUp = mem.waited >= MAX_HIDE_TURNS;
+  // ...but not out of the door a cat is parked by, if another hole is free: tunnel there first.
+  const away = fedUp ? camperEscape(g, est, view, cur) : -1;
+  if (away >= 0) {
+    mem.pendingTunnel = { from: cur, to: away };
+    mem.campedHole = { hole: cur, catTile: view.cat.quality === 'seen' ? view.cat.tiles[0] : -1, turn: obs.turn };
+    mem.waited = 0;
+    return { move: 'STAY', tunnel: away, debug: `cat parked by our door: tunnel to hole ${away}` };
+  }
   if (fetch && (worthTheRisk(ctx, fetch.risk, mem.waited) || fedUp)) {
     const action = stepAction(g, view, fetch.path[0], fetch.goal, `leaving hole ${cur} for cheese at ${tileX(g, fetch.goal)},${tileY(g, fetch.goal)} (risk ${fetch.risk.toFixed(2)})`, fetch.path);
     // guardStep may have kept us inside (cat right at the door): that is a wait, not an exit.
