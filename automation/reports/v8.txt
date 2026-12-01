@@ -1,0 +1,19 @@
+v8 live report
+79 matches over 0.3 h
+W/D/L        51 / 2 / 26  (65% wins)
+Points/match 29.8 - 19.8
+Elo          1400 -> 1432 (+32)
+As cat       15.9 - 13.7 per leg (75 legs)
+As mouse     14.3 - 6.5 per leg (75 legs)
+Worst matches:
+  Bruno-Meowtel            5 - 56
+  APaggiHitta              3 - 30
+  Agustin-Meowtel         15 - 32
+  Akl-PY                  18 - 34
+  PablitoCortes           20 - 34
+Best matches:
+  FranciscoSSequeira      74 - 1
+  Jioyi                   50 - 0
+  V33RO                   61 - 11
+
+(posted to Discord)

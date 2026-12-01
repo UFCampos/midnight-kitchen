@@ -32,3 +32,4 @@
 - 2026-12-01T16:24Z improving: pulled replays; v8 thread still running, no PR yet.
 - 2026-12-01T16:58Z improving: PR #10 passed gates (seed 8484 +4.62 ±2.19, 0 err), merged; submit 403 → awaiting manual upload, posted to Discord.
 - 2026-12-01T17:22Z awaiting-upload: v8 live (submission 1171, approved) → measuring site version 9, fresh 60-match window.
+- 2026-12-01T17:25Z measuring: 79 matches of v8 (65% wins, Elo +32) → report posted, froze sim/bots/v8.js, v9 task sent to bot thread → improving.
