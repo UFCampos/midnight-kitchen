@@ -254,3 +254,68 @@ when chased and leaves an 8-step sprinter without stamina for the final pounce. 
 - `npm run check`: cat act avg 0.30 ms, max 1.7 ms on the 41x31 mansion.
 - After merging main, `replays/auto` held 322 live legs (161 houses, all v4): cat legs **+2.68 ±0.97**,
   mouse legs −0.04 ±0.25, cat legs against `escaper-like` **+1.27 ±1.01** (same command, 3 seeds).
+
+## v6 (2026-11-30): the cat against mice that dodge
+Live v5 (site version 6, `automation/reports/v5.txt`, 72 matches): 26W/1D/45L, our cat 14.5-19.0 per leg,
+our mouse 15.1-15.2. Worst: Orlando3486 9-64, Lucas-Meowtel 23-61, MorningstarDev 19-54, Agustin-Meowtel
+8-41, ortega-pablo 11-42. Data: our cat's 72 v5 legs in `replays/auto` (`index.json` version 6).
+`scripts/paired-eval.js` gained `--version N` (only the legs of site version N) and `--opponents a,b`.
+
+### How the worst matches went
+- Eight mice were never caught by our v5 cat (cubo1991, lessslie, GianGrav, MCacciavillani, Byte-Entropy,
+  Lucas-Meowtel, Julianabonet15, Orlando3486): live −19.25 ±3.88 per leg, 0 catches, 8 deliveries a leg.
+- They dodge: with our cat 1-3 steps away they always had a tile out of its next-turn reach (its tile, one
+  step, a straight sprint if it has round(max/5) stamina), took one 97% of the time and the one farthest from
+  the cat 94% (766 turns). On the 703 close turns with the mouse light and in the open, that rule predicts
+  their move 94.9% of the time (92.7% over all 72 legs).
+- **Herding does not work against them.** An offline search on those turns (cat moves vs the rule, ties
+  played against us) found no line that catches them within 6 turns in any of the 38 encounters; over all
+  72 legs only 11 turns had one, all one-move catches of a cornered mouse. Not pursued.
+- **They score while our cat is far away.** Of their 63 delivered carries, our cat stayed 10+ steps away
+  from 32. Carriers go to the hole nearest the pickup (445 of 457 carries, all legs), median carry 10 turns.
+- v5 cut off carriers **walking**: at the pickup it had full stamina 59% of the time, and walking reached the
+  delivery entrance in time for 2% of the delivered carries (8/457); sprinting would have made 13% (58/457).
+- v5 waited **on the cheese it thought the mouse wanted** (4.4 cheeses on the floor on average). At the 703
+  pickups, the cheese taken could be cut off in time (sprinting) from the cat's tile 34% of the time, from the
+  best tile of the house 89%; one tile covered every cheese's carry route in 74% of the pickups.
+
+### Model of the dodgers: `sim/bots/cubo-like.js`
+The agustin-like cat with a mouse that takes the safe tile farthest from a seen cat 3 or fewer steps away (a
+hole beats everything) and, carrying, first drops the cheese if its own tile is safe (their carrying turns
+with our cat 3 steps away: 10 of 14 drops). On the dodgers' 8 houses: live −19.25, sim v5 −4.79 (agustin-like
+−5.08), 1.5 catches a leg (live 0) and about 4 deliveries (live 8): still easier than the real ones, so it is
+used for those 8 players only, next to `agustin-like` for everyone else ("mixed" below).
+
+### Cat experiments (paired on the 72 v5 cat legs, mixed models, 3 seeds; arena against v5, 100 houses)
+| Exp | Change | Paired | Arena vs v5 (seeds) | Kept? |
+|---|---|---|---|---|
+| S1 | cutting off a carrier out of sight: sprint when only a sprint gets to its way in time (v5 walked) | +1.59 ±1.33 vs v5 | +1.40 / +2.52 (9001/4242) | → S2 |
+| S1-late | ...and also sprint to the hole when too late | +3.96 ±1.89 vs v5 | −0.98 (7351), +0.17 / −0.47 | ❌ the v5 mouse reads our stamina and hides less against a tired cat |
+| S1-always | always sprint when cutting off | −0.78 ±0.93 vs S1-late | — | ❌ |
+| S1-late1 | sprint when at most 1 turn late | +2.55 ±1.39 vs v5 | +0.92 / +3.14 | ❌ |
+| S1-reserve | sprint when late only with 3+ sprints left | +2.61 ±1.76 vs v5 | +0.82 / +3.05 | ❌ |
+| **S2** | sprint when at most **2** turns late (`LATE_SPRINT_TURNS`) | **+4.22 ±1.44** vs v5 | +1.64 / +3.10 | ✅ |
+| **Z** | no fresh news: wait on the tile that can cut off the most carry routes (cheese → nearest hole), 2 turns to spare if possible (`GUARD_SLACK`), then closest to the likeliest cheese | **+2.86 ±1.48** vs S2; all 235 cat legs: +3.04 ±1.06 (`agustin-like`), +3.53 ±1.27 (`escaper-like`) | +2.45 / +5.14 / +1.74 (9001/4242/555) | ✅ |
+| Z-hole | guard instead of hunting while the belief says the mouse is in a hole (≥ 0.5 / ≥ 0.8) | −0.35 ±1.26 / −0.40 ±0.81 vs Z | — | ❌ |
+| Z-slack | `GUARD_SLACK` 1 / 3 | −0.19 ±1.16 / −0.69 ±1.00 vs Z | — | ❌ |
+| Z-fresh | hunt the belief 6 / 20 turns after news (12) | +0.10 ±1.37 / −3.27 ±1.44 vs Z | — | ❌ |
+
+Against the model bots on random houses (seed 777, 100 houses; A = S2+Z or v5, same houses; 8 arenas shared
+the CPU, so both had timeouts): `agustin-like` +2.74 vs +1.40, `cubo-like` +0.84 vs −2.17, `escaper-like`
++7.09 vs +3.72, `timothy-like` +10.86 vs +7.16.
+
+Speed: the first version of Z took up to 22.7 ms per act in real mansion games (one BFS per route tile and
+a scan of every tile each turn). Caching the slack maps until the cheese changes, caching the choice until
+the likeliest cheese changes, scanning walkable tiles only and a lookup table for the sprint arithmetic
+brought it to max 6.7 ms, p99 1.7 ms (v5: max 7.5 ms), with the same results (seed 4242: +5.22).
+
+**v6 = v5 + S2 + Z** (mouse unchanged). Final numbers (`src/bot.js`, after merging main: 610 live legs on
+305 houses, 284 of them v5 legs):
+- Paired on the 142 v5 houses, mixed models (`node scripts/paired-eval.js --a v5 --b src/bot.js --version 6
+  --seeds 3 --mice "<the 8 dodgers>=cubo-like,...,*=agustin-like"`): cat legs **+6.59 ±1.26**, mouse legs
+  +0.22 ±0.20 (same code), whole matches **+6.81 ±1.29**.
+- Paired on all 305 live houses, default models (`node scripts/paired-eval.js --a v5 --b src/bot.js
+  --seeds 3`): cat legs **+6.23 ±0.87**, mouse legs −0.01 ±0.11, whole matches **+6.22 ±0.87**.
+- Arena against v5, 100 houses, each run alone: seeds 24601 **+4.23**, 31337 **+4.48**, 2718 **+2.73**,
+  0 errors, 0 timeouts (with 9001 / 4242 / 555 above: 6 of 6 positive).
+- `npm run check`: cat act avg 0.39 ms, max 5.8 ms on the 41x31 mansion.

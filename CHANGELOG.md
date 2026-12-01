@@ -2,6 +2,16 @@
 
 Each entry: version, date, one-line changelog sent to the site, local evidence, live result.
 
+## v6 (2026-11-30)
+
+**Sent to the site:** v6: the cat sprints to cut off carriers and waits where it can reach the most cheese-to-hole routes, instead of standing on one cheese. Mouse as v5.
+
+Details: `docs/EXPERIMENTS.md` section "v6".
+
+**Local evidence** (v6 vs v5): paired real-house eval on all 610 live legs (305 houses), 3 seeds: cat legs +6.23 ±0.87, mouse legs −0.01 ±0.11 (same code), whole matches +6.22 ±0.87; on the 142 v5 houses (never-caught dodgers played by `cubo-like`): whole matches +6.81 ±1.29. Arena vs v5 (100 houses, each run alone): seeds 24601 +4.23, 31337 +4.48, 2718 +2.73, 0 errors/timeouts.
+
+**Live result:** pending.
+
 ## v5 (2026-11-30)
 
 **Sent to the site:** v5: the cat plans intercepts knowing carriers are slow (0.64 tiles/turn, measured live) and sprints after them from 5 steps. Mouse as v4.
@@ -10,7 +20,7 @@ Uploaded by hand from the site (API submit returned 403). Details: PR #7, `docs/
 
 **Local evidence** (v5 vs v4): paired real-house eval on 322 live legs, 3 seeds: cat legs +2.68 ±0.97, mouse legs −0.04 ±0.25 (same code); cat vs `escaper-like` +1.27 ±1.01. Arena: 11/11 seeds positive, mean ≈ +1.45 per house, 0 errors/timeouts.
 
-**Live result:** pending (site version 6).
+**Live result** (site version 6, `automation/reports/v5.txt`): 72 matches, 26W/1D/45L, 29.7-34.2 points a match, Elo 1095 → 1044. Cat 14.5-19.0 per leg, mouse 15.1-15.2. Eight mice that dodge the cat's reach were never caught (−19.25 per cat leg).
 
 ## v2 (2026-11-25)
 
