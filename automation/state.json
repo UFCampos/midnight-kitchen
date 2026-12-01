@@ -1,11 +1,11 @@
 {
-  "phase": "improving",
+  "phase": "awaiting-upload",
   "botVersion": "v8",
   "liveSiteVersion": 9,
   "nextVersion": "v9",
   "uploadedAt": "2026-12-01T17:00:39.729Z",
   "attempts": 0,
   "lastUploadDeadline": "2026-12-04T21:00:00-03:00",
-  "mergedAt": "2026-12-01T16:58:19.062Z",
+  "mergedAt": "2026-12-01T18:50:18.789Z",
   "taskSentAt": "2026-12-01T17:25:32.646Z"
 }
