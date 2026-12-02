@@ -75,6 +75,8 @@ class ArenaTally {
     this.byKind = {};
     this.errorSamples = [];
     this.timeoutSamples = [];
+    this.replays = 0;          // runs of a leg played again after a timeout (sim/arena.js, untilNoTimeout)
+    this.replaySamples = [];   // the timeouts of those runs
     this.wins = 0;
     this.draws = 0;
     this.losses = 0;
@@ -103,10 +105,14 @@ class ArenaTally {
       if (this.errorSamples.length < 5) this.errorSamples.push(`house ${house.index}: ${msg}`);
     }
     // Leg 1: A is the cat; leg 2: A is the mouse.
+    const sample = (i, t) => `house ${house.index} leg ${i + 1}: ${(i === 0) === (t.role === 'cat') ? 'A' : 'B'} (${t.role}) turn ${t.turn}, ${t.ms} ms`;
     [leg1, leg2].forEach((leg, i) => {
       for (const t of leg.stats.timeoutCalls || []) {
-        const side = (i === 0) === (t.role === 'cat') ? 'A' : 'B';
-        if (this.timeoutSamples.length < 10) this.timeoutSamples.push(`house ${house.index} leg ${i + 1}: ${side} (${t.role}) turn ${t.turn}, ${t.ms} ms`);
+        if (this.timeoutSamples.length < 10) this.timeoutSamples.push(sample(i, t));
+      }
+      for (const calls of leg.replayedTimeouts || []) {
+        this.replays++;
+        for (const t of calls) if (this.replaySamples.length < 10) this.replaySamples.push(sample(i, t));
       }
     });
   }
@@ -134,6 +140,8 @@ class ArenaTally {
       sideA: finish(this.a),
       sideB: finish(this.b),
       timeoutSamples: this.timeoutSamples,
+      replays: this.replays,
+      replaySamples: this.replaySamples,
       kinds,
       errorSamples: this.errorSamples,
     };
