@@ -33,23 +33,28 @@ function loadLiveLegs(dirs) {
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort()) {
       if (seen.has(file)) continue; // the same game downloaded twice
       seen.add(file);
-      const lines = fs.readFileSync(path.join(dir, file), 'utf8').trim().split('\n');
-      const head = JSON.parse(lines[0]);
-      legs.push({
-        source: 'live',
-        file,
-        house: head.house,
-        kind: head.houseType,
-        map: head.map,
-        rules: head.rules,
-        us: head.you,
-        opponent: head.you === 'cat' ? head.players.mouse : head.players.cat,
-        result: head.result,
-        turns: lines.slice(1).map((l) => JSON.parse(l)),
-      });
+      legs.push(loadLiveLeg(dir, file));
     }
   }
   return legs;
+}
+
+/** One live log file `file` in folder `dir`, as a leg (see loadLiveLegs). */
+function loadLiveLeg(dir, file) {
+  const lines = fs.readFileSync(path.join(dir, file), 'utf8').trim().split('\n');
+  const head = JSON.parse(lines[0]);
+  return {
+    source: 'live',
+    file,
+    house: head.house,
+    kind: head.houseType,
+    map: head.map,
+    rules: head.rules,
+    us: head.you,
+    opponent: head.you === 'cat' ? head.players.mouse : head.players.cat,
+    result: head.result,
+    turns: lines.slice(1).map((l) => JSON.parse(l)),
+  };
 }
 
 /** A simulated leg (sim/engine.mjs records) in the live log format. */
@@ -357,4 +362,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { loadLiveLegs, simLegToLog, simulateLegs, collect, table, toMarkdown };
+module.exports = { loadLiveLegs, loadLiveLeg, simLegToLog, simulateLegs, collect, table, toMarkdown };

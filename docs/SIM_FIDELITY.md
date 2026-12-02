@@ -13,6 +13,7 @@ Tools (all Node built-ins, reproducible):
 | `scripts/replay-check.js` | Rebuilds the observations our bot got live, turn by turn, feeds them to the version that played, and checks it decides the same. Also identifies which version played each house (`replays/versions.json`). |
 | `scripts/live-vs-sim.js` | Replays every live leg against a modelled player on the same map, start and rules, and compares outcomes. |
 | `scripts/ordering-check.js` | Plays every live leg our v2 or v3 mouse played with both versions, to separate "which version" from "which games". |
+| `scripts/loop-replay.js` | Restarts live mouse legs at the turn a tunnel loop began, against a cat parked where the live cat sat, and compares two bots there (the model behind v12's fix). |
 
 ## 1. Rules and physics
 
