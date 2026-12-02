@@ -2,6 +2,16 @@
 
 Each entry: version, date, one-line changelog sent to the site, local evidence, live result.
 
+## v11 (2026-12-01)
+
+**Sent to the site:** v11: the mouse keeps its patience when it steps out and straight back in, so a cat sitting near its door can no longer keep it hiding all game. Cat as v10.
+
+Details: `docs/EXPERIMENTS.md` section "v11".
+
+**Local evidence** (v11 vs v10): paired real-house eval on the 144 live v10 legs (72 houses), 3 seeds, default models: mouse legs +0.47 ±0.41, whole matches +0.39 ±0.43 (cat legs same code); mouse legs vs our v10 cat −0.22 ±0.74, vs `apaggi-like` +0.80 ±0.88. cubo1991 camping replay (cat parked on its live tile, 12 seeds): +11.58 ±3.71. Arena vs v10 (100 houses, each run alone): seeds 3131 +0.27, 5353 −0.04, 8484 +1.31, no errors.
+
+**Live result:** pending.
+
 ## v10 (2026-12-01)
 
 **Sent to the site:** v10: after a cat chases the mouse off a door, it waits a turn longer before stepping back out, so a cat pacing near the door no longer keeps it hiding. Cat as v9.
@@ -10,7 +20,7 @@ A targeted fix (`automation/CYCLE.md`, gate 2 "Targeted-fix exception"). Details
 
 **Local evidence** (v10 vs v9): paired real-house eval on the 376 live v9 legs (188 houses), 3 seeds, with `apaggi-like` cats (it reproduces BSantiagoBurke, live 0-10 with 162 hidden turns): mouse legs +0.60 ±0.46, whole matches +0.59 ±0.47, BSantiagoBurke −10.0 → +1.0; with the default cats −0.17 ±0.15, with the v9 cat −0.04 ±0.09. Arena vs v9 (seed 6060, run alone): +0.04 ±0.06, 2W/98D/0L, no errors.
 
-**Live result:** pending.
+**Live result** (site version 11, `automation/reports/v10.txt`): 84 matches, 58W/1D/25L, 30.1-18.8 points a match, Elo 1617 → 1568 (−49), rank #20 of 80. Cat 14.1-13.3 per leg, mouse 14.8-5.6.
 
 ## v9 (2026-12-01)
 

@@ -564,3 +564,38 @@ gate 2 "Targeted-fix exception"). **v10 = v9 + NDH** (the 10-line change above; 
 
 Expected live effect: the pacing pattern showed up in 1 of 106 v9 mouse legs (about +11 points there), against
 about −0.17 a leg against agustin-like cats; it is a narrow fix, worth it only if such cats keep appearing.
+
+## v11 (2026-12-01): patience that survives a quick step out
+Live v10 (site version 11, `automation/reports/v10.txt`, 84 matches): 58W/1D/25L, Elo 1617 → 1568, rank
+#20 of 80; our cat 14.1-13.3 per leg, our mouse 14.8-5.6. Worst: cubo1991 4-38, Bruno-Meowtel 5-26, Euka-e
+30-45, joserodrim2 14-28, fermintaboada 15-28. Data: the 144 v10 legs (`index.json` version 11, read from the
+main checkout before the cycle committed them).
+
+### The worst matches
+- Cat legs: 0 catches against every top player we met (Agustin, Akl-PY, APaggi, Bruno twice, cubo1991,
+  Imanol, Lucas). By house kind: mansion −3.1 per leg, ranch −2.5, kitchen −0.3, cottage +4.7, pantry +7.1.
+- Mouse legs: cubo1991 **0-23** (346 hidden turns, mansion) and Bruno-Meowtel **0-14** (211, mansion).
+  cubo1991's cat sat 3-4 steps from the door of hole 0 (188 turns on (4,5)); our mouse spent 191 turns in
+  hole 0 and 146 in hole 2 and started 51 tunnels. **33 of its 34 exits for cheese turned straight back at
+  the door** (over all 72 legs: 6% of the exits, in 3 legs).
+- Why: inside the hole the cat is only heard; after some waiting the patience rule accepts the route and we
+  leave, and leaving reset the patience count. On the door the cat is in sight, the route is checked again
+  with patience 0 and we go back in. The count never reached `MAX_HIDE_TURNS`, so the camper escape (v9)
+  never fired. (The v10 idea T1, remembering watched doors, changes nothing here: −1.3 → −1.3.)
+
+### PW: patience kept across a quick in-and-out
+Leaving a hole (or a door) for cheese no longer resets the turns waited; they start over after a pickup or
+`TRIP_RESET_TURNS` (10) turns out of the holes on a trip (waiting on a door does not count).
+- cubo1991's leg replayed with a cat parked on its live tile (4,5) and our mouse starting in the other hole
+  (12 seeds): v10 **−1.67** (188 hidden turns; live 0-23 with 346), v11 **+9.92** (83 hidden), paired
+  **+11.58 ±3.71**. Bruno-Meowtel's leg does not reproduce with a parked cat (v10 +9.0, v11 +9.5).
+
+**v11 = v10 + PW** (cat unchanged). Final numbers (`src/bot.js`, the 144 live v10 legs on 72 houses, 3 seeds):
+- Paired, default models (`node scripts/paired-eval.js --a sim/bots/v10.js --b src/bot.js --version 11
+  --seeds 3`): mouse legs **+0.47 ±0.41**, cat legs −0.08 ±0.15 (same code), whole matches **+0.39 ±0.43**.
+- Paired, mouse legs against our v10 cat: −0.22 ±0.74; against `apaggi-like`: +0.80 ±0.88.
+- The cubo1991 camping replay above: **+11.58 ±3.71** (12 seeds).
+- Arena against v10, 100 houses, each run alone: seeds 3131 **+0.27** ±0.90, 5353 **−0.04** ±0.75, 8484
+  **+1.31** ±1.22 (seeds 101 / 202, run two at a time: +0.63 / +0.45), 0 errors, 0 timeouts. Every CI contains
+  0, so the targeted-fix gate holds on all of them; the plain gate (> 0) on 4 of 5.
+- `npm run check`: mouse act avg 1.15 ms, max 5.0 ms on the 41x31 mansion.
