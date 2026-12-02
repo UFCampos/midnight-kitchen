@@ -52,3 +52,4 @@
 - 2026-12-02T02:36:16Z improving: PR #14 (v12) gate 2 failed: arena seed 5813 --strict 1/1 timeouts (mean +0.00 ±0.17, 0 errors); tests 69/69, check ok. Feedback sent to bot thread, attempts 1.
 - 2026-12-02T02:52:16Z improving: bot thread still running on PR #14 feedback; waiting. Pulled 62 legs.
 - 2026-12-02T03:23:13Z improving: bot thread still running on PR #14 feedback; waiting. Pulled 86 legs.
+- 2026-12-02T04:03:20Z improving: PR #14 (v12) gate 2 failed again (seed 7741 --strict: 1 v12 timeout, mean -0.12 ±0.17; flaky machine timeouts across runs). Attempts 2 → closed PR, Discord notified, back to measuring v11 with a fresh 60-match window.
