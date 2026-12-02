@@ -2,6 +2,16 @@
 
 Each entry: version, date, one-line changelog sent to the site, local evidence, live result.
 
+## v12 (2026-12-01)
+
+**Sent to the site:** v12: the mouse remembers a hole it left because a cat sat still by its door, so it no longer tunnels straight back into it. Cat as v11.
+
+A targeted fix (`automation/CYCLE.md`, gate 2 "Targeted-fix exception"). Details: `docs/EXPERIMENTS.md` section "v12".
+
+**Local evidence** (v12 vs v11): MorningstarDev loop replay (cat parked on its live tile, restarted at the live loop, 24 seeds; it reproduces the loop, v11 hides 156 turns): +10.50 ±5.71. Paired real-house eval on the 200 live v11 legs, 3 seeds, default models: whole matches +0.03 ±0.18; mouse legs vs our v11 cat +0.08 ±0.12. Arena vs v11 (seed 2929, run alone): 0.00 ±0.00, 100 draws, no errors.
+
+**Live result:** pending.
+
 ## v11 (2026-12-01)
 
 **Sent to the site:** v11: the mouse keeps its patience when it steps out and straight back in, so a cat sitting near its door can no longer keep it hiding all game. Cat as v10.
@@ -10,7 +20,7 @@ Details: `docs/EXPERIMENTS.md` section "v11".
 
 **Local evidence** (v11 vs v10): paired real-house eval on the 144 live v10 legs (72 houses), 3 seeds, default models: mouse legs +0.47 ±0.41, whole matches +0.39 ±0.43 (cat legs same code); mouse legs vs our v10 cat −0.22 ±0.74, vs `apaggi-like` +0.80 ±0.88. cubo1991 camping replay (cat parked on its live tile, 12 seeds): +11.58 ±3.71. Arena vs v10 (100 houses, each run alone): seeds 3131 +0.27, 5353 −0.04, 8484 +1.31, no errors.
 
-**Live result:** pending.
+**Live result** (site version 12, `automation/reports/v11.txt`): 100 matches, 67W/2D/31L, 28.5-18.0 points a match, Elo 1521 → 1522 (+1), rank #23 of 80. Cat 15.2-11.8 per leg, mouse 13.3-6.2.
 
 ## v10 (2026-12-01)
 

@@ -599,3 +599,43 @@ Leaving a hole (or a door) for cheese no longer resets the turns waited; they st
   **+1.31** ±1.22 (seeds 101 / 202, run two at a time: +0.63 / +0.45), 0 errors, 0 timeouts. Every CI contains
   0, so the targeted-fix gate holds on all of them; the plain gate (> 0) on 4 of 5.
 - `npm run check`: mouse act avg 1.15 ms, max 5.0 ms on the 41x31 mansion.
+
+## v12 (2026-12-01): a parked cat, and the tunnel ping-pong
+Live v11 (site version 12, `automation/reports/v11.txt`, 100 matches): 67W/2D/31L, Elo 1521 → 1522, rank #23
+of 80; our cat 15.2-11.8 per leg, our mouse 13.3-6.2. Worst: MorningstarDev 4-40, SantiagoChavez 10-25,
+CJ-arg 12-26, Orlando3486 14-27, Agustin-Meowtel 3-15. Data: the 200 v11 legs (`index.json` version 12, read
+from the main checkout before the cycle committed them).
+
+### Where the points went
+- Cat legs (+3.3 a leg): weakest on ranch (−0.4); the worst are top mice there and on kitchens (Fpaganoni
+  −20, lessslie −15, tobigonzalez99 −14), all with 0-3 catches and 8-9 deliveries.
+- The worst **matches** were lost in the mouse leg, on mansions, hiding: MorningstarDev **0-25** (378 hidden
+  turns), CJ-arg **0-20** (311), SantiagoChavez **3-16** (252). In all three, a cat that barely moved sat near
+  one door and our mouse made 25-42 **cost-based** tunnels between that hole and another (no in-and-out
+  flips this time: v11's fix held).
+- MorningstarDev, the clearest: the cat sat on (22,15), 2 tiles from the door of hole 0, for 373 turns. In
+  hole 0 we see it and tunnel to hole 1 (cost 68.5 vs 89.5 here); in hole 1 it is out of earshot, "unknown",
+  so hole 0 is cheapest again (20.7 vs 29.5) and we tunnel back: every 18 turns, 335 turns underground.
+
+### Fix and replays
+The replays restart the live leg at the turn the loop began (the first cost-based tunnel with the cat in
+sight): our mouse in that hole, the live cheese, a cat parked on the tile the live cat held most.
+
+| Exp | Change | MorningstarDev loop (24 seeds) | Paired, default cats | Paired, v11 cat | Kept? |
+|---|---|---|---|---|---|
+| T1 | remember any hole whose door a seen cat watches | — (8 seeds: +15.00 ±15.08) | −0.50 ±0.43 | +0.06 ±0.46 | ❌ a roaming cat near a door blacklists good holes |
+| T1n | remember a hole when a cost-based tunnel leaves it because a seen cat watches its door | **+14.67 ±7.56** | −0.50 ±0.43 | +0.07 ±0.45 | ❌ same cost |
+| **T1p** | T1n, only for a parked cat (seen on the same tile 5 times in a row, `PARKED_SIGHTINGS`) | **+10.50 ±5.71** (v11 −0.6 with 156 hidden turns, T1p +9.9 with 60) | **−0.01 ±0.02** | +0.05 ±0.11 | ✅ |
+
+The CJ-arg and SantiagoChavez legs do not reproduce with a parked cat (v11 0.0 and +3.4 with 1-2 hidden
+turns, unchanged by T1p): those cats moved more than this model does.
+
+**v12 = v11 + T1p** (cat unchanged), shipped under the targeted-fix gate: it ties v11 everywhere except the
+parked-cat loop. Final numbers (`src/bot.js`, the 200 live v11 legs on 100 houses, 3 seeds):
+- MorningstarDev loop replay (validated: v11 hides 156 turns there, live 335 turns underground; 24 seeds):
+  **+10.50 ±5.71**.
+- Paired, default models: mouse legs +0.03 ±0.18, cat legs +0.00 (same code), whole matches **+0.03 ±0.18**.
+  Mouse legs against our v11 cat: +0.08 ±0.12.
+- Arena against v11, 100 houses, seed 2929 (new), run alone: **0.00 ±0.00**, 0W/100D/0L (it never triggers
+  against our own cat), 0 errors, 0 timeouts.
+- `npm run check`: mouse act avg 1.18 ms, max 5.2 ms on the 41x31 mansion.
