@@ -49,3 +49,4 @@
 - 2026-12-02T00:26:57Z improving → awaiting-upload: PR #13 (v11) passed gates (arena seed 7272 +0.47 ±1.00, 0 errors; tests 68/68; check ok), merged; submit got 403, Discord asked for manual upload. Pulled 92 legs.
 - 2026-12-02T00:52:39Z awaiting-upload → measuring: v11 live (submission 1205), site version 12; fresh 60-match window. Pulled 84 legs.
 - 2026-12-02T01:23:17Z measuring → improving: 100 v11 matches (67/2/31, Elo 1521→1522); report posted, v11 frozen, v12 task sent to bot thread. Pulled 140 legs.
+- 2026-12-02T02:36:16Z improving: PR #14 (v12) gate 2 failed: arena seed 5813 --strict 1/1 timeouts (mean +0.00 ±0.17, 0 errors); tests 69/69, check ok. Feedback sent to bot thread, attempts 1.
