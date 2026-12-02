@@ -1,6 +1,13 @@
-'use strict';// Replays one arena leg (same seed, house and leg as sim/arena.js) several times and times every act call of both// bots, to tell a slow bot from a pause of the whole process: a call that is slow in the bot is slow on every run,// a pause lands somewhere else each time. Use it on the timeouts an arena run lists under "First timeouts".// usage: node scripts/replay-leg-timing.js <botA> <botB> <seed> <house> <leg> [runs=3] [strict=1]
-const path = require('path');
-const REPO = require('node:path').join(__dirname, '..');
+'use strict';
+// Replays one arena leg (same seed, house and leg as sim/arena.js) several times and times every act call of both
+// bots, to tell a slow bot from a pause of the whole process: a call that is slow in the bot is slow on every run,
+// a pause lands somewhere else each time (and slows both bots' calls on that turn). Use it on the timeouts an
+// arena run lists under "First timeouts".
+//
+// usage: node scripts/replay-leg-timing.js <botA> <botB> <seed> <house> <leg> [runs=3] [strict=1]
+
+const path = require('node:path');
+const REPO = path.join(__dirname, '..');
 const { runLeg } = require(REPO + '/sim/engine.mjs');
 const { makeHouse, botSeed } = require(REPO + '/sim/match.mjs');
 const { loadBot } = require(REPO + '/sim/loadBot.js');
