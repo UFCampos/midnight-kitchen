@@ -220,6 +220,10 @@ const DOOR_SAFE_TURNS = 3;
 // the safe distance had us going in and out every turn, taxed half the time (apaggi-like reproduces it).
 const CHASED_IN_TURNS = 10;
 const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, go for cheese anyway (tunnelling counts as hiding too)
+// Patience (turns waited) survives a quick in-and-out: it starts over after a pickup or this many turns out of the
+// holes on a trip (waiting on a door does not count). Live v10 vs cubo1991 (0-23, 346 hidden turns): 33 of our 34
+// exits turned straight back at the door, and resetting the count on each exit kept us from ever being fed up.
+const TRIP_RESET_TURNS = 10;
 // After escaping a cat parked by a door, keep away from that hole until we see the cat elsewhere, for at most
 // this many turns (out of earshot, the tunnel costs would send us straight back to it).
 const CAMPED_HOLE_TURNS = 100;
@@ -1212,11 +1216,12 @@ function createMouseBrain(ctx) {
     catTilesTurn: 0,
     lastSeenCat: null,    // { x, y, facing, stamina, turn }
     pendingTunnel: null,  // { from, to } right after we ask for a tunnel, to measure its speed
-    waited: 0,            // turns spent waiting in holes or on their doors since our last pickup (patience, see riskTolerance)
+    waited: 0,            // turns waiting in holes or on their doors since our last pickup or real trip (patience, see riskTolerance)
     dropped: null,        // { tile, turn } of the last cheese we dropped (see DROP_COOLDOWN_TURNS)
     committed: false,     // we left because we were fed up with waiting: keep going unless we see the cat
     campedHole: null,     // { hole, catTile, turn }: a hole we escaped from because a cat was parked by its door
     chasedIn: null,       // { hole, turn }: the cat made us leave this hole's door for the hole (see CHASED_IN_TURNS)
+    tripTurns: 0,         // turns out of the holes since we last waited (see TRIP_RESET_TURNS)
   };
 
   /** @param {MouseObservation} obs @returns {ActionObject} */
@@ -1237,6 +1242,9 @@ function createMouseBrain(ctx) {
     const here = inHole !== null ? g.holes[inHole].tile : tileIndex(g, you.x, you.y);
     const cat = trackCat(g, est, mem, obs);
     if (you.carrying) mem.waited = 0;
+    // Patience survives stepping out and straight back in; a real trip out starts it over (TRIP_RESET_TURNS).
+    mem.tripTurns = inHole !== null ? 0 : mem.tripTurns + 1;
+    if (mem.tripTurns >= TRIP_RESET_TURNS) mem.waited = 0;
     if (you.carrying || inHole !== null || obs.cat) mem.committed = false;
     // Hiding is not free: 1 cat point per hidingTaxEvery turns. For every such
     // point we pay waiting, accept one more turn of worst-case risk against a
@@ -1631,7 +1639,6 @@ function mouseOutside(ctx, est, obs, view, mem) {
   if (fetch && (worthTheRisk(ctx, fetch.risk, doorOf >= 0 ? mem.waited : 0) || mem.committed || fedUp)) {
     if (doorOf >= 0) {
       mem.committed = fedUp && !worthTheRisk(ctx, fetch.risk, mem.waited);
-      mem.waited = 0;
     }
     const why = `going for cheese at ${where(fetch.goal)}${fetch.risk > 0 ? ` (risk ${fetch.risk.toFixed(2)})` : ''}${mem.committed ? ', committed' : ''}`;
     return stepAction(g, view, fetch.path[0], fetch.goal, why, fetch.path);
@@ -1641,6 +1648,7 @@ function mouseOutside(ctx, est, obs, view, mem) {
   const why = fetch ? 'cheese unsafe' : 'no cheese';
   if (doorOf >= 0 && doorIsSafe(view, view.here)) {
     mem.waited++;
+    mem.tripTurns = 0;
     return { move: 'STAY', debug: `${why}: waiting at the door of hole ${doorOf} (${mem.waited} turns)` };
   }
   // On a door that is no longer safe: the cat is chasing us in (see CHASED_IN_TURNS).
@@ -1723,7 +1731,6 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
     if (action.move === 'STAY') action.debug = `cat at the door of hole ${cur}: waiting`;
     else {
       mem.committed = fedUp && !worthTheRisk(ctx, fetch.risk, mem.waited);
-      mem.waited = 0;
     }
     return action;
   }

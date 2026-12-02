@@ -216,6 +216,34 @@ test('mouse not chased in still steps out onto a door the cat needs DOOR_SAFE_TU
   assert.equal(moveOf(action), 'S', action.debug);
 });
 
+test('mouse that steps out and straight back in keeps its patience and escapes a parked cat', () => {
+  // Live v10 vs cubo1991 (0-23, 346 hidden turns): 33 of 34 exits turned straight back at the door, and v10
+  // reset its patience on every exit, so it was never fed up enough to tunnel away. Here the cat is parked at
+  // (4,2): heard from inside hole 0, seen from its door (1,1). Hole 1 is free, far away.
+  const map = mapFromRows([
+    '#H###################',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '##################H##',
+  ]);
+  const bot = createBot({ role: 'mouse', map, rules: RULES });
+  const cat = { x: 4, y: 2, facing: 'W', stamina: 10 };
+  let inHole = true;
+  let tunnelTurn = -1;
+  for (let turn = 1; turn <= 40 && tunnelTurn < 0; turn++) {
+    const me = inHole ? { x: 1, y: 0, inHole: 0 } : { x: 1, y: 1 };
+    const bell = Math.round(Math.hypot(cat.x - me.x, cat.y - me.y) * 10) / 10;
+    const action = bot(mouseObs({ turn, cat: inHole ? null : cat, bell, cheese: [[8, 3]] }, me));
+    if (action.tunnel === 1) tunnelTurn = turn;
+    else if (inHole && moveOf(action) !== 'STAY') inHole = false;
+    else if (!inHole && moveOf(action) === 'N') inHole = true;
+  }
+  assert.ok(tunnelTurn > 0 && tunnelTurn <= 20, `tunnelled at turn ${tunnelTurn}`);
+});
+
 test('mouse waiting on the door steps back into the hole when the cat comes close', () => {
   const action = mouseBot()(mouseObs({ cat: { x: 4, y: 3, facing: 'N', stamina: 10 }, bell: 2, cheese: [[7, 4]] }, { x: 4, y: 1 }));
   assert.equal(moveOf(action), 'N', action.debug);
