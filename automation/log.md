@@ -54,3 +54,4 @@
 - 2026-12-02T03:23:13Z improving: bot thread still running on PR #14 feedback; waiting. Pulled 86 legs.
 - 2026-12-02T04:03:20Z improving: PR #14 (v12) gate 2 failed again (seed 7741 --strict: 1 v12 timeout, mean -0.12 ±0.17; flaky machine timeouts across runs). Attempts 2 → closed PR, Discord notified, back to measuring v11 with a fresh 60-match window.
 - 2026-12-02T04:22:54Z measuring: v11 fresh window 20/60 matches; waiting. Pulled 78 legs.
+- 2026-12-02T04:52:40Z measuring: v11 fresh window 47/60 matches; waiting. Pulled 54 legs.
