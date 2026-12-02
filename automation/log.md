@@ -56,3 +56,4 @@
 - 2026-12-02T04:22:54Z measuring: v11 fresh window 20/60 matches; waiting. Pulled 78 legs.
 - 2026-12-02T04:52:40Z measuring: v11 fresh window 47/60 matches; waiting. Pulled 54 legs.
 - 2026-12-02T05:23:16Z measuring: v11 window 89/60 → report posted to Discord, v12 task sent to bot thread, phase improving.
+- 2026-12-02T05:53:07Z improving: v12 thread still running (1 pending request), no PR yet
