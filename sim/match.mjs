@@ -74,6 +74,7 @@ class ArenaTally {
     this.diffs = [];
     this.byKind = {};
     this.errorSamples = [];
+    this.timeoutSamples = [];
     this.wins = 0;
     this.draws = 0;
     this.losses = 0;
@@ -101,6 +102,13 @@ class ArenaTally {
     for (const msg of [...leg1.stats.errorMessages, ...leg2.stats.errorMessages]) {
       if (this.errorSamples.length < 5) this.errorSamples.push(`house ${house.index}: ${msg}`);
     }
+    // Leg 1: A is the cat; leg 2: A is the mouse.
+    [leg1, leg2].forEach((leg, i) => {
+      for (const t of leg.stats.timeoutCalls || []) {
+        const side = (i === 0) === (t.role === 'cat') ? 'A' : 'B';
+        if (this.timeoutSamples.length < 10) this.timeoutSamples.push(`house ${house.index} leg ${i + 1}: ${side} (${t.role}) turn ${t.turn}, ${t.ms} ms`);
+      }
+    });
   }
 
   get houses() {
@@ -125,6 +133,7 @@ class ArenaTally {
       diff: meanAndCi(this.diffs),
       sideA: finish(this.a),
       sideB: finish(this.b),
+      timeoutSamples: this.timeoutSamples,
       kinds,
       errorSamples: this.errorSamples,
     };

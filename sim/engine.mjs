@@ -183,6 +183,7 @@ class Leg {
       errors: { cat: 0, mouse: 0 }, timeouts: { cat: 0, mouse: 0 }, invalid: { cat: 0, mouse: 0 },
       outOfTime: { cat: false, mouse: false },
       errorMessages: [],
+      timeoutCalls: [],   // { role, turn, ms } of the first 20 timeouts: a slow bot or a pause of the whole process?
     };
     this.turns = [];
     this.pendingEvents = [];
@@ -426,13 +427,13 @@ class Leg {
     this.stats[`${seat.role}Ms`] += ms;
     if (reply.logs && reply.logs.length) result.logs = reply.logs;
 
-    if (reply.timedOut) return this.timeout(seat, result);
+    if (reply.timedOut) return this.timeout(seat, result, ms);
     if (error) {
       this.stats.errors[seat.role]++;
       if (this.stats.errorMessages.length < 20) this.stats.errorMessages.push(`${seat.role} turn ${this.turn}: ${error}`);
       return { ...result, status: 'error', error };
     }
-    if (ms > this.rules.botTimeMs) return this.timeout(seat, result);
+    if (ms > this.rules.botTimeMs) return this.timeout(seat, result, ms);
     if (seat.usedMs > this.rules.gameTimeMs) {
       this.stats.outOfTime[seat.role] = true;
       return { ...result, status: 'outOfTime' };
@@ -449,8 +450,9 @@ class Leg {
     };
   }
 
-  timeout(seat, result) {
+  timeout(seat, result, ms) {
     this.stats.timeouts[seat.role]++;
+    if (this.stats.timeoutCalls.length < 20) this.stats.timeoutCalls.push({ role: seat.role, turn: this.turn, ms: Math.round(ms) });
     if (seat.usedMs > this.rules.gameTimeMs) this.stats.outOfTime[seat.role] = true;
     return { ...result, status: 'timeout' };
   }
