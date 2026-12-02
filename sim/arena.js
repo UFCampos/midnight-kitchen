@@ -29,7 +29,25 @@ const USAGE = `Usage: node sim/arena.js [options]
 
 // ------------------------------------------------------------------ playing
 
+/**
+ * A full garbage collection between legs, for --strict. The arena plays every leg in one process, so the heap
+ * fills with the bots of finished legs and a major collection (44.6 ms measured on seed 5813) can land inside
+ * any act and turn it into a timeout on either side, at random (the v11 mirror got 3 and 1 in two runs). On the
+ * site each match runs on its own. Collecting between legs keeps those pauses out of the timed calls.
+ * Uses `gc` if node was started with --expose-gc, else enables it through V8 flags; null if neither works.
+ */
+const collectGarbage = (() => {
+  if (typeof global.gc === 'function') return global.gc;
+  try {
+    require('node:v8').setFlagsFromString('--expose-gc');
+    return require('node:vm').runInNewContext('gc');
+  } catch {
+    return null;
+  }
+})();
+
 function playLeg(opts, house, catFile, mouseFile, legNumber, record) {
+  if (opts.strict && collectGarbage) collectGarbage();
   return runLeg({
     map: house.map,
     params: house.params,
@@ -66,6 +84,7 @@ function runArena(opts) {
     sideB: s.sideB,
     kinds: s.kinds,
     errorSamples: s.errorSamples,
+    timeoutSamples: s.timeoutSamples,
     seconds: (Date.now() - started) / 1000,
   };
 }
@@ -100,6 +119,7 @@ function formatSummary(s) {
     ...Object.entries(s.kinds).map(([kind, k]) => `  ${kind.padEnd(8)} n=${String(k.houses).padEnd(4)} ${signed(k.mean)} ± ${fmt(k.ci95)}`),
   ];
   if (s.errorSamples.length) lines.push('', 'First errors:', ...s.errorSamples.map((e) => `  ${e}`));
+  if (s.timeoutSamples && s.timeoutSamples.length) lines.push('', 'First timeouts:', ...s.timeoutSamples.map((e) => `  ${e}`));
   return lines.join('\n');
 }
 
