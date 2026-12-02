@@ -46,3 +46,4 @@
 - 2026-12-01T22:52:08Z awaiting-upload: pulled 64 new legs; newest live submission still v9, waiting for the user to upload v10.
 - 2026-12-01T23:22:03Z awaiting-upload → measuring: v10 live (submission 1200, uploaded 23:10Z); expecting site version 11, 0 matches yet. Pulled 46 legs.
 - 2026-12-01T23:54:00Z measuring → improving: 84 v10 matches (58/1/25, Elo 1617→1568); report posted, v10 frozen, v11 task sent to bot thread.
+- 2026-12-02T00:26:57Z improving → awaiting-upload: PR #13 (v11) passed gates (arena seed 7272 +0.47 ±1.00, 0 errors; tests 68/68; check ok), merged; submit got 403, Discord asked for manual upload. Pulled 92 legs.
