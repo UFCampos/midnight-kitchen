@@ -55,3 +55,4 @@
 - 2026-12-02T04:03:20Z improving: PR #14 (v12) gate 2 failed again (seed 7741 --strict: 1 v12 timeout, mean -0.12 ±0.17; flaky machine timeouts across runs). Attempts 2 → closed PR, Discord notified, back to measuring v11 with a fresh 60-match window.
 - 2026-12-02T04:22:54Z measuring: v11 fresh window 20/60 matches; waiting. Pulled 78 legs.
 - 2026-12-02T04:52:40Z measuring: v11 fresh window 47/60 matches; waiting. Pulled 54 legs.
+- 2026-12-02T05:23:16Z measuring: v11 window 89/60 → report posted to Discord, v12 task sent to bot thread, phase improving.
