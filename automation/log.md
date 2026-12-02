@@ -50,3 +50,4 @@
 - 2026-12-02T00:52:39Z awaiting-upload → measuring: v11 live (submission 1205), site version 12; fresh 60-match window. Pulled 84 legs.
 - 2026-12-02T01:23:17Z measuring → improving: 100 v11 matches (67/2/31, Elo 1521→1522); report posted, v11 frozen, v12 task sent to bot thread. Pulled 140 legs.
 - 2026-12-02T02:36:16Z improving: PR #14 (v12) gate 2 failed: arena seed 5813 --strict 1/1 timeouts (mean +0.00 ±0.17, 0 errors); tests 69/69, check ok. Feedback sent to bot thread, attempts 1.
+- 2026-12-02T02:52:16Z improving: bot thread still running on PR #14 feedback; waiting. Pulled 62 legs.
