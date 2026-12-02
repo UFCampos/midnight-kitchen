@@ -61,3 +61,4 @@
 - 2026-12-02T07:23:07Z improving: pulled replays; bot thread still running (1 pending request), no v12 PR yet
 - 2026-12-02T07:53:18Z improving: bot thread waiting on user (C: disk full, asks to delete mkscratch); posted to Discord, blocked: disk-full.
 - 2026-12-02T11:52:21Z improving: still blocked (C: 628M free), already reported — waiting on user.
+- 2026-12-02T12:22:25Z improving: still blocked (C: 575M free), already reported — waiting on user.
