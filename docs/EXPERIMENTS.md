@@ -599,3 +599,53 @@ Leaving a hole (or a door) for cheese no longer resets the turns waited; they st
   **+1.31** ±1.22 (seeds 101 / 202, run two at a time: +0.63 / +0.45), 0 errors, 0 timeouts. Every CI contains
   0, so the targeted-fix gate holds on all of them; the plain gate (> 0) on 4 of 5.
 - `npm run check`: mouse act avg 1.15 ms, max 5.0 ms on the 41x31 mansion.
+
+## v12 (2026-12-02): a cat parked by a door, and the tunnel ping-pong
+Live v11 (site version 12, `automation/reports/v11.txt`, 404 matches over 4.6 h): 208W/14D/182L, Elo 1521 →
+1567, rank #23 of 80; our cat 9.1-13.3 per leg, our mouse 11.6-7.0. Worst: MorningstarDev 4-40, Orlando3486
+6-36, tobigonzalez99 16-40, Julianabonet15 23-46, Agustin-Meowtel 8-30. Data: the 598 v11 legs in
+`replays/auto` (`index.json` version 12). A first v12 (PR #14, the same mouse change) was closed after the
+gate's `--strict` arena reported timeouts twice; see "Per-turn time" below.
+
+### Where the points went
+- Cat legs: 1.63 catches a leg (3.46 over the first 100 matches of the same version: the mice we meet got much
+  harder to catch), 101 of 299 legs without a catch; by house kind ranch −9.9 per leg, kitchen −4.9, cottage
+  −4.5, mansion −1.2, pantry −0.8. No cat change this round.
+- Mouse legs: **49 of 299 legs have 15+ cost-based tunnels**; our mouse spends 55 turns a leg tunnelling
+  (3.7 points of hiding tax). The worst: Orlando3486 (53 tunnels, 318 turns underground, the cat on one tile
+  363 turns), lessslie (63 tunnels, the cat on one entrance 255 turns), fermintaboada (49), jsstagno90 (47),
+  lucianoagomez (42), BSantiagoBurke (33), MorningstarDev (42 in its 0-25 leg).
+- The loop (MorningstarDev, from the live log): in hole 0 we see the cat 2 tiles from the door and tunnel to
+  hole 1; there the cat is out of earshot, "unknown", hole 0 is the cheapest again and we tunnel back: every
+  18 turns. lessslie's cat sat on the entrance itself: every 5 turns.
+
+### Fix and replays
+The replays restart a live leg at the turn its loop began (the first cost-based tunnel with the cat in sight):
+our mouse in that hole, the live cheese, a cat parked on the tile the live cat held most. It reproduces the
+loop on 3 of the 10 worst legs (MorningstarDev, BSantiagoBurke, lucianoagomez; v11 hides 34-178 turns there);
+on the other 7 the parked cat does not make v11 loop (their cats moved more, or the start differs).
+
+| Exp | Change | 3 reproduced legs (16 seeds each) | 10 legs (8 seeds) | Paired, default cats | Arena vs v11 | Kept? |
+|---|---|---|---|---|---|---|
+| **T1p** | a cost-based tunnel away from a hole because a **parked** cat (seen on the same tile 5 times in a row, `PARKED_SIGHTINGS`) watches its door remembers that hole as camped (the v9 memory: no tunnel back until the cat is seen elsewhere, at most 100 turns) | **+6.44 ±3.32** | +1.49 ±1.60 | +0.06 ±0.08 | −0.02 ±0.04 (99 draws) | ✅ |
+| T1q | T1p, and at once when the seen cat stands on the door itself | +6.60 ±3.40 | +1.69 ±1.62 | −0.08 ±0.14 | −0.32 ±0.70 (8W/80D/12L, seed 6464) | ❌ our own cat steps onto entrances when it hunts after news: false alarms |
+
+### Per-turn time (the first v12's gate failure)
+The `--strict` timeouts of PR #14 were pauses of the whole arena process, not slow calls: they land on random
+houses, turns and bots in each run, the v11 vs v11 mirror gets them too, and replaying the exact legs gives no
+timeout (those calls take 3-5 ms). Causes: major garbage collections of the finished legs' bots inside a timed
+call (44.6 ms measured; `--strict` now collects garbage between legs, longest pause 7.9 ms) and OS stalls (a
+fixed 0.5 ms loop takes up to 30 ms on this machine). Our own calls over a 100-house arena run (40,000 calls
+per role, garbage collected between legs): cat mean 0.36 ms, p99.9 3.1 ms, max 14.4 ms; mouse mean 1.14 ms,
+p99.9 3.7 ms, max 14.6 ms. The arena now lists every timeout's house, leg, side and turn ("First timeouts"),
+and `scripts/replay-leg-timing.js` replays a leg to tell a slow bot from a pause.
+
+**v12 = v11 + T1p** (cat unchanged), shipped under the targeted-fix gate. Final numbers (`src/bot.js`):
+- Validated replays (the 3 legs where the parked-cat model reproduces the live loop, 16 seeds each, 48 games):
+  **+6.44 ±3.32**; MorningstarDev +11.50 ±6.72 (hidden turns 178 → 70), BSantiagoBurke +5.88 ±6.17
+  (125 → 76), lucianoagomez +1.94 ±2.92 (34 → 19).
+- Paired on the 299 live v11 mouse legs, 3 seeds: **+0.06 ±0.08** with the default cat models, **+0.10 ±0.10**
+  with our v11 cat as the model (cat legs: same code).
+- Arena against v11, 100 houses, seed 7676 (new), each run alone: **−0.02 ±0.04**, 0W/99D/1L, 0 errors and
+  0 timeouts both with and without `--strict`.
+- `npm run check`: cat act max 5.3 ms, mouse act max 5.2 ms on the 41x31 mansion.
