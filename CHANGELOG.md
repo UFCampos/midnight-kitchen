@@ -8,7 +8,7 @@ Each entry: version, date, one-line changelog sent to the site, local evidence, 
 
 A targeted fix (`automation/CYCLE.md`, gate 2 "Targeted-fix exception"). Details: `docs/EXPERIMENTS.md` section "v14".
 
-**Local evidence** (v14 vs v13): door guard replay of the 13 live stand-off legs (`scripts/loop-replay.js --cat doorguard`, 16 seeds): +4.92 ±1.30; LordPock, Imanol-Meowtel and YunkBlaxx, 0-0 for v13 there as live, +16.50 / +7.00 / +16.13. Neutral elsewhere: paired real-house eval on the 113 v13 matches (3 seeds, default models) whole matches +0.04 ±0.38 (a busier run: −0.12 ±0.39, same cat code both times); arena vs v13 (100 houses) seeds 4141 +0.12, 5252 −0.07, 6363 −0.12 (`--strict`), 0 errors.
+**Local evidence** (v14 vs v13): door guard replay of the 13 live stand-off legs (`scripts/loop-replay.js --cat doorguard`, 16 seeds): +4.92 ±1.30; LordPock, Imanol-Meowtel and YunkBlaxx, 0-0 for v13 there as live, +16.50 / +7.00 / +16.13. Neutral elsewhere: paired real-house eval, now deterministic (fixed clock, no wall-clock limit), on the 168 v13 matches, 3 seeds, default models: whole matches +0.01 ±0.01 (mouse legs +0.01 ±0.01, cat legs +0.00 ±0.00); arena vs v13 (100 houses) seeds 4141 +0.12, 5252 −0.07, 6363 −0.12 (`--strict`), 0 errors; cycle gate check seed 7979 +0.18 ±0.42.
 
 **Live result:** pending.
 

@@ -807,3 +807,29 @@ gain only where the door guard model reproduces the live stand-offs. Final numbe
 - `npm run check`: passes; mouse act avg 1.54 ms, max 5.9 ms on the 41x31 mansion (a game was running).
 
 The 13 stand-off legs (`--legs`): `d76f1c98ac54-LordPock,044a65f47ffa-Agustin-Meowtel,c767dc3e20a1-Imanol-Meowtel,3ab6a2d3854f-MaxiLevy,f754f03ae62a-Timothy,6e688cb37f1d-Gon159x,2424f9c3e323-Torchiari,730ae8e1e635-Timothy,047ae60120fc-Lucas-Meowtel,5d0c94200e2f-joserodrim2,ea95a0a00c1d-YunkBlaxx,291ef5c552ea-Gon159x,fe6b73915ff0-GianGrav`.
+
+### Gate 3 failed on timing noise; the paired eval is now deterministic
+The cycle's gate check of PR #17 (244 v13 legs) measured whole matches −0.25 ±0.39 (mouse legs −0.22 ±0.38, cat
+legs −0.02 ±0.07 with the cat code byte for byte v13's). Why our mouse legs lost, replaying the paired eval run by
+run (A = v13, B = v14, the default cat models, 3 seeds, the 168 mouse legs of v13 now in `replays/auto`):
+- With the real clock, 72 of the 504 runs diverge. v14's stand-off rule fired in 3 of them (net +4 points). In the
+  other 69 (net −46), at the first turn where the two mice chose differently, one of them was in **cheap mode**:
+  our bot thinks less for a turn after a call over 20 ms (`SLOW_TURN_SHARE`), and a busy machine (a game was
+  running) causes such calls at random. Julianabonet15's −42 starts with v13 in cheap mode on turn 2.
+- Live, the same thing happens: 43 of the 168 v13 mouse legs had cheap-mode turns (240 turns, mostly isolated and
+  early: the first one on turn 2-8). That is the site's machine, not a slow game (our mouse averages ~1.3 ms a turn).
+- Our v13 against a byte-for-byte copy of itself, 1 seed: +0.04 ±0.07, not 0.
+
+The fix is in the measurement, not in the bot. `loadBot` has a `fixedClock` option, so that inside the sandbox
+`Date.now()` advances 1 ms per call. `simulate()` (`scripts/live-vs-sim.js`, used by `paired-eval.js`) turns it on
+for both bots and lifts the engine's wall-clock limits (60 s a call). With only the fixed clock, 16 runs still
+diverged: the 3 stand-off firings and 13 calls the engine cut at 50 ms of real time (net −70). With both, v13
+against its copy gives **+0.00 ±0.00**. Speed is still checked by `npm run check` and the arena, which keep the real
+clock.
+
+Gate 3 again, deterministic (`node scripts/paired-eval.js --a sim/bots/v13.js --b src/bot.js --version 14 --seeds 3`,
+the 336 v13 legs now in `replays/auto`): whole matches **+0.01 ±0.01**, mouse legs +0.01 ±0.01, cat legs +0.00
+±0.00. The default cat models never hold a door, so the stand-off rule fires in 3 of 504 runs; the gain is small
+and the only difference left. A possible bot change, not made: only enter cheap mode after two slow turns in a
+row, since live, a single slow call is a hiccup of the site's machine. It has no effect under the fixed clock,
+and its live effect on the score is unmeasured.
