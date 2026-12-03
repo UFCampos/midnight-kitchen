@@ -91,3 +91,4 @@
 - 2026-12-03T01:57:13Z improving: user moved the bot thread to provider claudeAgent (same settings); v13 task resent, unblocked.
 - 2026-12-03T03:32:57Z improving: pulled replays; bot thread still running, no PR yet
 - 2026-12-03T04:02:08Z improving: thread idle with no v13 PR (re-run unfinished); nudge 1 sent.
+- 2026-12-03T04:43:49Z improving → awaiting-upload: PR #16 (v13) passed gates (arena seed 777123 +2.25 ±1.56, paired +0.60 ±0.50, tests 72/72); merged. Submit got 403, Discord asked user to upload by hand.
