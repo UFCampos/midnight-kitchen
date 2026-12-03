@@ -1,12 +1,12 @@
 {
-  "phase": "awaiting-upload",
-  "botVersion": "v11",
-  "liveSiteVersion": 12,
-  "nextVersion": "v12",
-  "uploadedAt": "2026-12-02T00:52:39.401Z",
+  "phase": "measuring",
+  "botVersion": "v12",
+  "liveSiteVersion": 13,
+  "nextVersion": "v13",
+  "uploadedAt": "2026-12-03T00:48:35.673Z",
   "attempts": 0,
   "lastUploadDeadline": "2026-12-04T21:00:00-03:00",
   "mergedAt": "2026-12-03T00:47:35.358Z",
-  "windowStartedAt": "2026-12-02T04:03:20.311Z",
+  "windowStartedAt": "2026-12-03T00:56:47.901Z",
   "taskSentAt": "2026-12-02T05:23:16.908Z"
 }
