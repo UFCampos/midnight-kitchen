@@ -87,3 +87,4 @@
 - 2026-12-03T00:47:35Z improving → awaiting-upload: disk freed (C: 9.3G); PR #15 (v12) re-gated: arena seed 61729 --strict vs v11 0 errors, 0 timeouts (mansion +0.32±0.63, rest draws), tests 71/71, check ok; merged. Submit 403, Discord asked for manual upload.
 - 2026-12-03T00:56:47Z awaiting-upload → measuring: v12 live (submission 1304, approved). liveSiteVersion 13 assumed (no v13 matches yet; v12 site-version had 919). Pulled 162 legs.
 - 2026-12-03T01:25:58Z measuring → improving: v12 (site v13) 80 matches, 59/7/14, Elo 1653 (-25); report posted to Discord, frozen sim/bots/v12.js, v13 task sent to bot thread.
+- 2026-12-03T01:55:43Z improving: bot thread run 40 failed (subscription billing past due on claudeAgent_2); posted to Discord, blocked: thread-billing.
