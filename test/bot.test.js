@@ -272,6 +272,35 @@ test('mouse that tunnels away from a parked cat does not tunnel straight back on
   }
 });
 
+test('mouse remembers a cat out of earshot where it last saw it: no tunnelling back to the door it guards', () => {
+  // Live v12 vs benser22 (6-16) and Mikecostello407 (6-20): their cats guard a spot and rush the door of the hole
+  // we show up in, so they are never seen twice on the same tile and v12's parked-cat memory never arms. From
+  // the far hole, out of earshot, v12 tunnelled straight back: 39 and 36 tunnels, 254 and 313 hidden turns.
+  // Here the cat paces between (3,2) and (3,1) by the door (1,1) of hole 0.
+  const map = mapFromRows([
+    '#H###################',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '##################H##',
+  ]);
+  const bot = createBot({ role: 'mouse', map, rules: RULES });
+  let away = -1;
+  for (let turn = 1; turn <= 12 && away < 0; turn++) {
+    const cat = { x: 3, y: turn % 2 === 0 ? 1 : 2, facing: 'W', stamina: 10 };
+    const action = bot(mouseObs({ turn, cat, bell: 2.2, cheese: turn <= 5 ? [] : [[16, 4]] }, { x: 1, y: 0, inHole: 0 }));
+    if (action.tunnel === 1) away = turn;
+  }
+  assert.ok(away > 0, 'tunnelled away from the cat at the door');
+  for (let turn = away + 7; turn <= away + 12; turn++) {
+    const action = bot(mouseObs({ turn, cheese: [[1, 2]] }, { x: 18, y: 6, inHole: 1 }));
+    assert.notEqual(action.tunnel, 0, `turn ${turn}: ${action.debug}`);
+    assert.match(action.debug, /ghost at 3,[12]/);
+  }
+});
+
 test('mouse waiting on the door steps back into the hole when the cat comes close', () => {
   const action = mouseBot()(mouseObs({ cat: { x: 4, y: 3, facing: 'N', stamina: 10 }, bell: 2, cheese: [[7, 4]] }, { x: 4, y: 1 }));
   assert.equal(moveOf(action), 'N', action.debug);

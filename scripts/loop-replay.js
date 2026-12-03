@@ -9,10 +9,15 @@
 // of the leg as the mouse with the same seeds, and the script prints B - A. The model reproduces a live leg when
 // A = v11 loops again there (most of the replay hidden), as it did live.
 //
+// v13 added a second cat model, `--cat guard` (see guardCat): cats that guard a spot near the cheese and rush the
+// door of the hole our mouse shows up in, then walk back to their spot. They are never seen twice on the same tile,
+// so v12's parked-cat memory does not arm, and v12 loops between two holes against them (benser22, Mikecostello407).
+//
 // usage: node scripts/loop-replay.js [--a sim/bots/v11.js] [--b src/bot.js] [--seeds 16] [--logs replays/auto]
-//                                     [--legs <house>-<cat player>,...]
+//                                     [--legs <house>-<cat player>,...] [--cat parked|guard]
 //   --legs  live legs where we were the mouse, as the start of their file name (house id and cat player);
-//           default: the three legs the model reproduces (MorningstarDev, BSantiagoBurke, lucianoagomez)
+//           default: the three legs the parked model reproduces (MorningstarDev, BSantiagoBurke, lucianoagomez)
+//   --cat   the cat model: parked (default, v12) or guard (v13)
 // Points are mouse points minus cat points over the replayed turns; hidden = turns in a hole or a tunnel.
 
 const fs = require('node:fs');
@@ -66,6 +71,78 @@ function parkedCat([parkX, parkY]) {
   };
 }
 
+/** Steps from every walkable tile to (x, y), breadth-first (floor and tables only, like the cat). */
+function stepsTo(map, [toX, toY]) {
+  const { width, height, rows } = map;
+  const walkable = (x, y) => x >= 0 && y >= 0 && x < width && y < height && (rows[y][x] === '.' || rows[y][x] === 'T');
+  const steps = new Map([[`${toX},${toY}`, 0]]);
+  const queue = [[toX, toY]];
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i];
+    for (const [dx, dy] of Object.values(STEPS)) {
+      const key = `${x + dx},${y + dy}`;
+      if (walkable(x + dx, y + dy) && !steps.has(key)) {
+        steps.set(key, steps.get(`${x},${y}`) + 1);
+        queue.push([x + dx, y + dy]);
+      }
+    }
+  }
+  return steps;
+}
+
+// How long the guard cat waits where it last saw the mouse before walking back to its post. Live v12: benser22's
+// cat went back to its post 10-13 turns after our mouse vanished into a hole, Mikecostello407's after 12-16.
+const GUARD_WAIT_TURNS = 12;
+
+/**
+ * The guard cat model (v13), for the cats behind v12's worst tunnel loops (benser22, Mikecostello407): it holds
+ * a post near the cheese, turning on the spot to look around; when it sees the mouse it rushes at it (sprinting
+ * when the next two steps go straight); when the mouse vanishes it waits on the tile where it last saw it, then
+ * walks back to its post. From a far hole the mouse cannot hear it, and v12 tunnels back to the door it was
+ * rushed at.
+ */
+function guardCat(post) {
+  return function createBot(setup) {
+    const toPost = stepsTo(setup.map, post);
+    let lastSeen = null; // { x, y, turn }
+    let turnsLooking = 0;
+    /** One step (or a straight sprint) down a distance map, or null when already there. */
+    const stepDown = (steps, you, canSprint) => {
+      const here = steps.get(`${you.x},${you.y}`);
+      if (!(here > 0)) return null;
+      for (const [move, [dx, dy]] of Object.entries(STEPS)) {
+        if (steps.get(`${you.x + dx},${you.y + dy}`) !== here - 1) continue;
+        const straight = steps.get(`${you.x + 2 * dx},${you.y + 2 * dy}`) === here - 2;
+        return { move, sprint: canSprint && straight };
+      }
+      return null;
+    };
+    return function act(obs) {
+      if (obs.mouse) lastSeen = { x: obs.mouse.x, y: obs.mouse.y, turn: obs.turn };
+      const chasing = lastSeen && obs.turn - lastSeen.turn <= GUARD_WAIT_TURNS;
+      // Rush: sprint at a mouse in sight; walk to where it vanished (a sprint there would only waste stamina).
+      const step = chasing
+        ? stepDown(stepsTo(setup.map, [lastSeen.x, lastSeen.y]), obs.you, !!obs.mouse && obs.you.stamina > 0)
+        : stepDown(toPost, obs.you, false);
+      return step || { move: 'STAY', look: LOOKS[turnsLooking++ % LOOKS.length] };
+    };
+  };
+}
+
+/** The tile the live cat held the most away from the doors (2+ steps from every entrance): its guard post. */
+function guardPost(leg) {
+  const nearDoor = (x, y) => leg.map.holes.some((h) => Math.abs(h.entrance.x - x) + Math.abs(h.entrance.y - y) <= 2);
+  const turnsOn = new Map();
+  for (const t of leg.turns) {
+    if (nearDoor(t.cat.x, t.cat.y)) continue;
+    const key = `${t.cat.x},${t.cat.y}`;
+    turnsOn.set(key, (turnsOn.get(key) || 0) + 1);
+  }
+  if (turnsOn.size === 0) return mostHeldTile(leg);
+  const [key] = [...turnsOn].sort((a, b) => b[1] - a[1])[0];
+  return key.split(',').map(Number);
+}
+
 /** The turn record where the loop began: the first cost-based tunnel our mouse decided with the cat in sight. */
 function loopStart(leg) {
   return leg.turns.find((t) => {
@@ -85,16 +162,30 @@ function mostHeldTile(leg) {
   return key.split(',').map(Number);
 }
 
-/** Plays the rest of the leg from `start` with `mouseFile` as the mouse against the parked cat. */
-function replay(leg, start, park, mouseFile, seed) {
+/**
+ * The cat model for a leg: `parked` (v12) starts on the live cat's most-held tile and stays there; `guard` (v13)
+ * starts where the live cat stood at the loop start and guards the post it held most away from the doors.
+ */
+function catModel(kind, leg, start) {
+  if (kind === 'guard') {
+    const post = guardPost(leg);
+    return { tile: post, from: [start.cat.x, start.cat.y], create: guardCat(post), describe: `guard cat posted on ${post.join(',')}` };
+  }
+  if (kind !== 'parked') throw new Error(`--cat must be parked or guard, got "${kind}"`);
+  const park = mostHeldTile(leg);
+  return { tile: park, from: park, create: parkedCat(park), describe: `cat parked on ${park.join(',')}` };
+}
+
+/** Plays the rest of the leg from `start` with `mouseFile` as the mouse against the model cat. */
+function replay(leg, start, model, mouseFile, seed) {
   const hole = leg.map.holes.find((h) => h.x === start.mouse.x && h.y === start.mouse.y) || leg.map.holes[0];
   const result = runLeg({
     map: leg.map,
     params: paramsFor(leg, seed),
     rules: { ...leg.rules, maxTurns: leg.rules.maxTurns - start.turn },
     seed,
-    start: { cat: { x: park[0], y: park[1], facing: 'S' }, mouse: { x: hole.x, y: hole.y }, cheese: start.cheese },
-    catCreate: parkedCat(park),
+    start: { cat: { x: model.from[0], y: model.from[1], facing: 'S' }, mouse: { x: hole.x, y: hole.y }, cheese: start.cheese },
+    catCreate: model.create,
     mouseCreate: loadBot(mouseFile, { seed, hardTimeout: false }),
   });
   return {
@@ -124,6 +215,7 @@ function main(argv) {
       seeds: { type: 'string', default: '16' },
       logs: { type: 'string', default: 'replays/auto' },
       legs: { type: 'string', default: DEFAULT_LEGS },
+      cat: { type: 'string', default: 'parked' },
     },
   });
   const seeds = Number(values.seeds);
@@ -132,7 +224,7 @@ function main(argv) {
   const files = fs.readdirSync(dir);
   const [botA, botB] = [path.resolve(values.a), path.resolve(values.b)];
 
-  console.log(`Parked-cat loop replay, ${seeds} seeds a leg. A = ${values.a}, B = ${values.b}`);
+  console.log(`Loop replay (${values.cat} cat), ${seeds} seeds a leg. A = ${values.a}, B = ${values.b}`);
   console.log('Mouse points minus cat points over the replayed turns (mean hidden turns):');
   const allDiffs = [];
   for (const prefix of values.legs.split(',')) {
@@ -142,18 +234,18 @@ function main(argv) {
     if (leg.us !== 'mouse') throw new Error(`${file}: we were the ${leg.us}; the replay needs a leg we played as the mouse`);
     const start = loopStart(leg);
     if (!start) throw new Error(`${file}: our mouse never tunnelled on cost with the cat in sight`);
-    const park = mostHeldTile(leg);
+    const model = catModel(values.cat, leg, start);
 
     const runsA = [];
     const runsB = [];
     for (let seed = 1; seed <= seeds; seed++) {
-      runsA.push(replay(leg, start, park, botA, seed));
-      runsB.push(replay(leg, start, park, botB, seed));
+      runsA.push(replay(leg, start, model, botA, seed));
+      runsB.push(replay(leg, start, model, botB, seed));
     }
     const diffs = runsB.map((r, i) => r.points - runsA[i].points);
     allDiffs.push(...diffs);
     const live = leg.result;
-    console.log(`  ${leg.opponent} (${file}): from turn ${start.turn}, cat parked on ${park.join(',')}`);
+    console.log(`  ${leg.opponent} (${file}): from turn ${start.turn}, ${model.describe}`);
     console.log(`    live ${live.score.mouse}-${live.score.cat} (${live.stats.hiddenTurns} hidden in the whole leg) | `
       + `A ${summary(runsA)} | B ${summary(runsB)} | B - A ${withCi(diffs)}`);
   }
@@ -169,4 +261,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { parkedCat, loopStart, mostHeldTile };
+module.exports = { parkedCat, guardCat, loopStart, mostHeldTile, guardPost };
