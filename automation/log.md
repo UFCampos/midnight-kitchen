@@ -89,3 +89,4 @@
 - 2026-12-03T01:25:58Z measuring → improving: v12 (site v13) 80 matches, 59/7/14, Elo 1653 (-25); report posted to Discord, frozen sim/bots/v12.js, v13 task sent to bot thread.
 - 2026-12-03T01:55:43Z improving: bot thread run 40 failed (subscription billing past due on claudeAgent_2); posted to Discord, blocked: thread-billing.
 - 2026-12-03T01:57:13Z improving: user moved the bot thread to provider claudeAgent (same settings); v13 task resent, unblocked.
+- 2026-12-03T03:32:57Z improving: pulled replays; bot thread still running, no PR yet
