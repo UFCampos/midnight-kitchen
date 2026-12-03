@@ -110,3 +110,4 @@
 - 2026-12-03T19:57:32Z awaiting-upload: pulled replays (164 new legs), v13 still live, waiting for user to upload v14
 - 2026-12-03T20:26:16Z awaiting-upload: pulled replays; newest live submission still v13, waiting for manual v14 upload
 - 2026-12-03T20:56:34Z awaiting-upload: pulled replays (78 new legs); newest live submission still v13, waiting for manual v14 upload
+- 2026-12-03T21:26:51Z awaiting-upload: pulled replays, live still v13; waiting for user upload of v14.
