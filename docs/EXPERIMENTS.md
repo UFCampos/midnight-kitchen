@@ -668,3 +668,74 @@ the second time), 100 draws, 0 timeouts.
   both with and without `--strict` (before leg replays existed); seed 8383 with `--strict` and leg replays:
   **+0.00 ±0.00**, 100 draws, 0 errors and 0 timeouts (one leg played again after a 52 ms pause).
 - `npm run check`: cat act max 5.3 ms, mouse act max 5.2 ms on the 41x31 mansion.
+
+## v13 (2026-12-03): the ghost of a cat out of earshot, and the bell range
+Live v12 (site version 13, `automation/reports/v12.txt`, 80 matches): 59W/7D/14L, Elo 1678 → 1653 (−25), rank #13
+of 82; our cat 15.6-11.1 per leg, our mouse 16.1-5.2. Worst: Mikecostello407 8-23, tobigonzalez99 25-35, GianGrav
+9-19, cubo1991 3-10, Agustin-Meowtel 5-12. Data: the 226 v12 legs (113 matches) in `replays/auto/index.json`.
+
+### Where the points went
+- Cat legs: +1.02 a leg. No catch against most top mice (Imanol −30, Agustin −26, tobigonzalez99 −23, Lucas −19,
+  APaggi, cubo1991 and Euka-e −17); by house kind kitchen −4.71, ranch −2.95, cottage +0.61, mansion +2.50,
+  pantry +4.82. No cat change this round.
+- Mouse legs: +8.86 a leg. The two worst, Mikecostello407 **6-20** (313 hidden turns, 36 cost-based tunnels) and
+  benser22 **6-16** (254 hidden, 39 tunnels), both on mansions, are a tunnel ping-pong. In the hole next to the
+  cheese we see the cat at the door and tunnel away. From the far hole the cat is out of earshot ("unknown": no
+  danger anywhere), so the near hole is the cheapest again and we tunnel back, every 16-18 turns for the whole leg.
+  Both cats guard a spot by the cheese (benser22's on 12,4, facing our door; Mikecostello407's sitting on the
+  cheese at 11,12) and rush the door when we show up. They are never seen twice in a row on the same tile, so v12's
+  parked-cat memory (T1p) never arms. Meanwhile the cheese far from that cat (18,7, 19,13 and 23,11 on
+  Mikecostello407's house) stayed on the floor for 330 turns.
+- Over the 113 mouse legs: 2.8 quick returns a leg (a tunnel A → B, then B → A within 40 turns); the 20 legs with 5
+  or more score +6.10 a leg, the others +9.45.
+
+### The bell range in the sim was wrong
+The first replays of those legs (the guard cat below) did not loop: our mouse heard the cat from 14 to 26 tiles
+away and it was never "unknown". Live (the 113 v12 mouse legs, 37k turns with the cat out of sight), the share of
+turns with a bell by true Euclidean distance is 1.00 up to 8 tiles, 0.96 at 8-10, 0.64 at 10-12, 0.31 at 12-14,
+0.10 at 14-16 and 0 beyond 16 (the turn after a sprint: 0.69 / 0.42 / 0.15 at 10-16). The sim heard everything
+up to 20-30 tiles: that range came from the loudest readings, which are noise (readings of 16+ came from a cat 11.8
+away on average). `sim/params.mjs` now has `bellRange` 9-15 (sim: 1.00 / 0.94 / 0.71 / 0.29 / 0.03) and
+`sprintBellBonus` 0-2 (was 3-6). The paired sim is closer to live on our mouse legs: v12 scores +8.37 with the
+default cats and +8.24 with our v12 cat, against +8.86 live (old sim: +9.33 / +11.18).
+
+### GH: the ghost of the cat
+While the cat is out of earshot, the mouse assumes it is still where it last saw it, with a weight that fades from
+1 to 0 over `GHOST_TURNS` (40) turns, unless that tile contradicts what it sees and hears now (it would see the cat
+there, or hear it). The ghost's slack penalties, times that weight, go into the costs only: the routes, the cheese
+to fetch and the hole to tunnel to. They never enter the risk that decides whether to leave a hole, so the ghost
+cannot make us hide more. About 25 lines; 40 turns was not tuned (no time for a sweep before the last upload).
+
+**A model of those cats (`scripts/loop-replay.js --cat guard`).** Like v12's parked-cat replay, it restarts a live
+leg at the first cost-based tunnel our mouse decided with the cat in sight. The cat model holds the post the live
+cat held most (2+ steps from every door), turning to look around. It rushes a mouse it sees (sprinting when the next
+two steps go straight), waits `GUARD_WAIT_TURNS` (12) on the tile where it lost sight of it (live: 10-16 turns), then
+walks back to its post. With the live bell range, v12 loops again on the two worst legs: benser22 −9.13 a replay
+(166 hidden turns) against −10 live (254 hidden over the whole leg), Mikecostello407 −9.75 (281 hidden) against −14
+(313). On most of the other 18 legs it does not: their cats moved more.
+
+| Measure (B − A, A = v12, B = GH) | old sim (bell 20-30) | recalibrated sim (bell 9-15) |
+|---|---|---|
+| Arena vs v12, seed 1313, 100 houses | −0.31 ±0.70 (4W/91D/5L) | +1.29 ±1.43 (36W/38D/26L); hiding tax paid 4.96 vs 6.13 a leg |
+| Arena vs v12, seed 2424, 100 houses | +0.32 ±0.49 (6W/93D/1L) | +1.12 ±1.28 (28W/53D/19L) |
+| Paired, 113 v12 mouse legs, 2 seeds, default cats | −0.02 ±0.08 | **+0.81 ±0.65** |
+| Paired, same legs, our v12 cat as the model | +0.23 ±0.22 | **+1.98 ±0.77** |
+| Guard-cat replay, the 20 loop legs, 8 seeds | −0.04 ±0.14 (the model never loops) | **+2.88 ±1.42**; benser22 +15.50 (hidden 166 → 42), Mikecostello407 +18.63 (281 → 71) |
+
+**v13 = v12 + GH** (cat unchanged), measured on the recalibrated sim. Final numbers (`src/bot.js`):
+- Paired real-house eval on the 113 v12 matches, 3 seeds, default models (`node scripts/paired-eval.js --a
+  sim/bots/v12.js --b src/bot.js --version 13 --seeds 3`): whole matches **+0.84 ±0.57**, mouse legs **+0.80
+  ±0.57**, cat legs +0.04 ±0.07 (same code: the bot's time-based cheap mode makes a few calls differ). Mouse legs
+  with our v12 cat as the model (`--role mouse --cats "*=sim/bots/v12.js"`): **+1.74 ±0.66**.
+- Guard-cat replay of the 20 loop legs, 16 seeds (`node scripts/loop-replay.js --cat guard --a sim/bots/v12.js
+  --b src/bot.js --seeds 16 --legs <below>`): **+2.92 ±0.92** over 320 games. benser22 +12.75 ±5.34 (v12 −5.25
+  with 134 hidden turns, v13 +7.50 with 43), Mikecostello407 +15.69 ±4.25 (v12 −7.31 with 261 hidden, v13 +8.38
+  with 64).
+- Arena against v12, 100 houses: seeds 1313 **+1.29** ±1.43 and 2424 **+1.12** ±1.28 (run four at a time), 3535
+  with `--strict`, run alone: **+1.25** ±1.21 (28W/53D/19L). 0 errors and 0 timeouts; 9 legs were played again
+  after a pause of the machine. A first `--strict` run of 3535, next to three other jobs, kept 4 timeouts on each
+  side: stalls of the machine, with both bots timing out on the same turns. Our mouse pays less hiding tax: 4.64
+  against 5.59 a leg on seed 3535.
+- `npm run check`: mouse act avg 1.19 ms, max 5.3 ms on the 41x31 mansion.
+
+The 20 loop legs (`--legs`): `dd0c3f4aaae1-benser22,4d8bb3d53a75-Mikecostello407,f44e22e05aba-lucianoagomez,0e7b40c31582-SantiagoChavez,5a10b97f07db-Akl-PY,d23d85b9c106-APaggiHitta,ec1ad8fa6e32-PablitoCortes,fda14c47f893-MCacciavillani,dfef0187e962-GianGrav,f05dcf1866d8-MartinCanoARG,513e90d95fd0-Orlando3486,1ce1985d5fab-MorningstarDev,1783ac08193e-tobigonzalez99,2ce8e6713b21-JCJuniorCardenas,2483514d9ac4-joserodrim2,7ef1283b17a7-dedaFSdeveloper,b405b176c882-Byte-Entropy,4f21c5f90758-ortega-pablo,ae3c672fd752-AlmaCane,87fd70fe0a7d-Federicoivanshaieb-git`.
