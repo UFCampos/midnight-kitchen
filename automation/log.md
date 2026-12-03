@@ -106,3 +106,4 @@
 - 2026-12-03T11:28:38Z improving → awaiting-upload: PR #17 (v14) passed gates (tests 74/74; arena seed 8686 +0.00 ±0.11 via targeted-fix exception, doorguard +4.87 ±1.28; paired +0.01 ±0.01 deterministic); merged. Submit got 403, Discord asked user to upload by hand.
 - 2026-12-03T11:32:48Z awaiting-upload: pulled replays (78 new legs), v13 still live, waiting for user to upload v14
 - 2026-12-03T12:03:08Z awaiting-upload: pulled replays (96 new legs), v13 still live, waiting for user to upload v14
+- 2026-12-03T12:32:42Z awaiting-upload: pulled replays (60 new legs), v13 still live, waiting for user to upload v14
