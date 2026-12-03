@@ -29,9 +29,9 @@ view ranges, bell range, house sizes, holes and tables. The other ranges are sti
 | tableSpotChance | 0.25-0.45 (**measured** 0.35: 83 of 240 turns) | per-turn chance to spot a visible mouse on a table |
 | scentKeep | 0.83-0.89 (**measured**: replaying our cat fits 0.85-0.88) | share of strength a mark keeps per turn (multiplicative) |
 | smellRange | 2 (**measured**) | Euclidean radius of reported scent |
-| bellRange | 20-30; live: heard up to 21-23.5 in every kind (about the house diagonal: maybe unlimited) | max Euclidean distance the bell is heard |
+| bellRange | 9-15 (**measured**, v13: live v12 mouse legs, 37k turns with the cat out of sight, heard on 100% of turns up to 8 tiles, 96% at 8-10, 64% at 10-12, 31% at 12-14, 10% at 14-16, never beyond 16; the sim gives 100/94/71/29/3%). The old 20-30 came from the loudest readings, which are noise on a cat 11-13 away | max Euclidean distance the bell is heard |
 | bellNoise | 2.5-3 (**measured** sd 2.75, unbiased, same at every distance) | sd of the Gaussian noise added to the bell distance |
-| sprintBellBonus | 3-6 | extra bell range the turn after a sprint |
+| sprintBellBonus | 0-2 (live, the turn after a sprint: heard on 69/42/15% of turns at 10-12/12-14/14-16, about one tile more) | extra bell range the turn after a sprint |
 | staminaMax | 22-40; live 22-40 | starting and max stamina |
 | sprintCost | round(staminaMax / 5); real 5 (max 23), 6 (max 30) | stamina per sprint |
 | staminaRegen | 1; real exactly 1 | stamina per turn without a sprint |

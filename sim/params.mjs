@@ -39,9 +39,13 @@ const BASE_RANGES = {
   tableSpotChance: real(0.25, 0.45), // live: a mouse on a table in sight was seen 83 of 240 turns (0.35)
   scentKeep: real(0.83, 0.89),       // multiplicative; live fit 0.85-0.88 (replaying our cat, docs/SIM_FIDELITY.md)
   smellRange: real(2, 2),           // live fit: 2 (Euclidean, walls don't block)
-  bellRange: real(20, 30),         // live: our mouse heard the cat up to 21-23.5 away in every kind, about the house diagonal
+  // Heard up to this Euclidean distance (v13 recalibration). Live v12 (113 mouse legs, 37k turns with the cat out of
+  // sight): heard on every turn up to 8 tiles, on 96% at 8-10, 64% at 10-12, 31% at 12-14, 10% at 14-16, never
+  // beyond 16. This range gives 94/71/29/3% in the sim (v12 vs v12, 30 houses). Readings of 17-26 do happen: that is
+  // the noise on a cat 11-13 away (the old range, 20-30, came from those readings).
+  bellRange: real(9, 15),
   bellNoise: real(2.5, 3),          // sd of Gaussian noise; live: unbiased, sd 2.75 at every distance
-  sprintBellBonus: real(3, 6),
+  sprintBellBonus: real(0, 2),      // live, the turn after a sprint: 69/42/15% at 10-16 tiles (about one tile more)
   staminaMax: int(22, 40),         // live: 22-40 (rules.catStaminaMax)
   staminaRegen: real(1, 1),        // real: exactly 1 per turn without a sprint
   heavyChance: real(0.15, 0.35),    // live: 0.18-0.33 per house (both legs of a house agree)
