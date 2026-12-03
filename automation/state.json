@@ -9,5 +9,7 @@
   "mergedAt": "2026-12-03T04:43:49.477Z",
   "windowStartedAt": "2026-12-03T05:33:35.700Z",
   "taskSentAt": "2026-12-03T06:02:50Z",
-  "lastNudgeAt": "2026-12-03T08:32:40.763Z"
+  "lastNudgeAt": "2026-12-03T08:32:40.763Z",
+  "gateFailures": 1,
+  "lastGateCheckAt": "2026-12-03T10:01:09.326Z"
 }
