@@ -98,3 +98,4 @@
 - 2026-12-03T06:33:03Z improving: pulled replays (88 new legs), bot thread still running on v14, no PR yet
 - 2026-12-03T08:32:19Z improving: bot thread paused by usage limit (resets 08:30Z); pulled replays, no PR yet, waiting.
 - 2026-12-03T08:32:40Z improving: limit reset, nudge 1 sent to bot thread to finish v14 PR.
+- 2026-12-03T08:33:13Z improving: pulled replays (2 new legs), bot thread still running on v14, no PR yet

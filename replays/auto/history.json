@@ -1,5 +1,19 @@
 [
  {
+  "id": 519042,
+  "playedAt": 1796286664693,
+  "version": 14,
+  "opponent": "lauty95",
+  "opponentHouse": false,
+  "myPoints": 34,
+  "theirPoints": 33,
+  "eloChange": 10,
+  "eloAfter": 1669,
+  "watchable": true,
+  "catLeg": 2,
+  "mouseLeg": 1
+ },
+ {
   "id": 518971,
   "playedAt": 1796286596625,
   "version": 14,
@@ -1143,7 +1157,7 @@
   "theirPoints": 8,
   "eloChange": 10,
   "eloAfter": 1637,
-  "watchable": true,
+  "watchable": false,
   "catLeg": 2,
   "mouseLeg": 1
  },
