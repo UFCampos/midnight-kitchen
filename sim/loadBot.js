@@ -5,7 +5,8 @@
 //   - no require / process / module / timers (a guarded `module.exports` line is harmless),
 //   - eval and new Function disabled,
 //   - a seeded Math.random (mulberry32, same as the rest of the simulator),
-//   - console.log captured per turn (max 20 lines, like the replays).
+//   - console.log captured per turn (max 20 lines, like the replays),
+//   - with `fixedClock`, a Date.now() that advances 1 ms per call instead of the real time.
 // Data crosses the boundary as JSON strings only, so the bot never holds a host object
 // (no `obs.constructor.constructor('return process')()` escapes) and cannot mutate engine state.
 // With `hardTimeout`, node:vm's `timeout` interrupts runaway code (an infinite loop) and the
@@ -20,9 +21,10 @@ const { mulberry32 } = require('./rng.mjs');
 const MAX_LOG_LINES = 20;
 
 /** Runs inside the sandbox before the bot's own code. */
-function preludeSource(seed) {
+function preludeSource(seed, fixedClock) {
   return `
 Math.random = (${mulberry32.toString()})(${seed >>> 0});
+${fixedClock ? 'Date.now = (function () { var ms = 0; return function () { return ++ms; }; })();' : ''}
 var __logs = [];
 var __act = null;
 var console = (function () {
@@ -59,18 +61,21 @@ const DRAIN = new vm.Script('__drainLogs()', { filename: 'sim:drain' });
 
 /**
  * @param {string} filePath  path to a site-compatible bot file
- * @param {{ seed?: number, hardTimeout?: boolean }} [options]
- *   seed: for the bot's Math.random; hardTimeout: interrupt calls that exceed the time limit
+ * @param {{ seed?: number, hardTimeout?: boolean, fixedClock?: boolean }} [options]
+ *   seed: for the bot's Math.random; hardTimeout: interrupt calls that exceed the time limit;
+ *   fixedClock: the bot reads a deterministic clock, so its decisions cannot depend on how busy the machine is
+ *   (bots that budget their own time, like ours, think less after a slow call). For paired comparisons
+ *   (scripts/paired-eval.js): the engine still times every call with the real clock, outside the sandbox.
  * @returns {(setup: object) => ((obs: object) => any) & { drainLogs: () => string[] }}
  */
-function loadBot(filePath, { seed = 1, hardTimeout = true } = {}) {
+function loadBot(filePath, { seed = 1, hardTimeout = true, fixedClock = false } = {}) {
   const source = fs.readFileSync(filePath, 'utf8');
   const botScript = new vm.Script(source, { filename: filePath });
 
   return function createBot(setup) {
     const context = vm.createContext({}, { codeGeneration: { strings: false, wasm: false } });
     const initTimeout = { timeout: setup.rules.initTimeMs };
-    vm.runInContext(preludeSource(seed), context, { filename: 'sim:prelude' });
+    vm.runInContext(preludeSource(seed, fixedClock), context, { filename: 'sim:prelude' });
     botScript.runInContext(context, initTimeout);
     context.__input = JSON.stringify(setup);
     CREATE.runInContext(context, initTimeout);
