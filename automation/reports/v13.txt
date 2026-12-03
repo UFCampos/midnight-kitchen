@@ -1,0 +1,33 @@
+Ranking: #20 of 83, Elo 1572 (+9)
+   #  name                      Elo  last round W/D/L
+   1. Agustin-Meowtel         2084  16/0/4
+   2. Imanol-Meowtel          1939  14/1/5
+   3. YunkBlaxx               1939  -
+   4. APaggiHitta             1935  15/0/5
+   5. Lucas-Meowtel           1905  12/1/7
+  ...
+  18. lauty95                 1611  9/2/15
+  19. Fpaganoni               1585  10/1/18
+> 20. UFCampos                1572  6/2/19
+  21. Timothy                 1567  11/2/7
+  22. fermintaboada           1549  8/1/11
+
+v13 live report
+113 matches over 0.7 h
+W/D/L        70 / 7 / 36  (62% wins)
+Points/match 27.4 - 18.0
+Elo          1593 -> 1576 (-17)
+As cat       13.6 - 12.1 per leg (113 legs)
+As mouse     13.8 - 6.0 per leg (113 legs)
+Worst matches:
+  APaggiHitta              6 - 25
+  Orlando3486              5 - 24
+  Lucas-Meowtel            9 - 28
+  SantiagoChavez          16 - 34
+  joserodrim2             23 - 41
+Best matches:
+  RocioArias7             73 - 9
+  JCJuniorCardenas        62 - 17
+  Lucas-Ojeda             64 - 20
+
+(posted to Discord)

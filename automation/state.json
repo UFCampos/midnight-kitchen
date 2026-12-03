@@ -1,5 +1,5 @@
 {
-  "phase": "measuring",
+  "phase": "improving",
   "botVersion": "v13",
   "liveSiteVersion": 14,
   "nextVersion": "v14",
@@ -8,6 +8,6 @@
   "lastUploadDeadline": "2026-12-04T21:00:00-03:00",
   "mergedAt": "2026-12-03T04:43:49.477Z",
   "windowStartedAt": "2026-12-03T05:33:35.700Z",
-  "taskSentAt": "2026-12-03T01:57:13.033Z",
+  "taskSentAt": "2026-12-03T06:02:50Z",
   "lastNudgeAt": "2026-12-03T04:02:08.499Z"
 }
