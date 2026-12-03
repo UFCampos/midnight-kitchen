@@ -1,0 +1,33 @@
+Ranking: #13 of 82, Elo 1653 (-25)
+   #  name                      Elo  last round W/D/L
+   1. Imanol-Meowtel          2046  17/0/4
+   2. Agustin-Meowtel         2019  18/0/3
+   3. Lucas-Meowtel           1950  13/3/6
+   4. APaggiHitta             1915  14/1/6
+   5. Gon159x                 1862  15/1/5
+  ...
+  11. cubo1991                1759  10/0/11
+  12. PablitoCortes           1701  10/1/11
+> 13. UFCampos                1653  59/7/14
+  14. jeremiasbustos186-sket  1652  15/2/12
+  15. Julianabonet15          1636  12/2/14
+
+v12 live report
+80 matches over 0.3 h
+W/D/L        59 / 7 / 14  (74% wins)
+Points/match 31.6 - 16.3
+Elo          1678 -> 1653 (-25)
+As cat       15.6 - 11.1 per leg (80 legs)
+As mouse     16.1 - 5.2 per leg (80 legs)
+Worst matches:
+  Mikecostello407          8 - 23
+  tobigonzalez99          25 - 35
+  GianGrav                 9 - 19
+  cubo1991                 3 - 10
+  Agustin-Meowtel          5 - 12
+Best matches:
+  FranciscoSSequeira      77 - 2
+  Lucas-Ojeda             70 - 10
+  Jioyi                   59 - 0
+
+(posted to Discord)
