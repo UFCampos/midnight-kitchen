@@ -101,3 +101,4 @@
 - 2026-12-03T08:33:13Z improving: pulled replays (2 new legs), bot thread still running on v14, no PR yet
 - 2026-12-03T09:02:42Z improving: pulled replays (80 new legs), bot thread still running on v14, no PR yet
 - 2026-12-03T10:01:09Z improving: PR #17 gate check: gates 1,2,4,5 pass (arena seed 7979 +0.18 ±0.42); gate 3 fails (paired eval -0.25 ±0.39 on 122 matches). Feedback sent to bot thread (gate failure 1/2).
+- 2026-12-03T10:02:58Z improving: pulled replays (82 new legs), bot thread still working on PR #17 gate-3 feedback
