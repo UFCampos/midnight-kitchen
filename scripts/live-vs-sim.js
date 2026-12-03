@@ -44,14 +44,21 @@ function outcome(us, score, stats, hidden) {
   };
 }
 
+// Time limits for simulate(): far above anything a bot needs, so that the real clock never decides a turn.
+const NO_WALL_CLOCK = { botTimeMs: 60000, gameTimeMs: 6000000, initTimeMs: 60000 };
+
 function simulate(leg, ourFile, rivalFile, seed) {
   const s = leg.turns[0];
-  const ourCreate = loadBot(ourFile, { seed: hashSeed(seed, 'us'), hardTimeout: false });
-  const rivalCreate = loadBot(rivalFile, { seed: hashSeed(seed, 'rival'), hardTimeout: false });
+  // Same decisions whatever the machine is doing, so that paired comparisons only measure the bots (v14: our bot
+  // against an identical copy of itself did not come out even). The bots read a deterministic clock (some budget
+  // their own time), and the engine's wall-clock limits are lifted: a call slowed by a busy machine would be played
+  // as STAY. Speed is what `npm run check` and the arena measure.
+  const ourCreate = loadBot(ourFile, { seed: hashSeed(seed, 'us'), hardTimeout: false, fixedClock: true });
+  const rivalCreate = loadBot(rivalFile, { seed: hashSeed(seed, 'rival'), hardTimeout: false, fixedClock: true });
   const r = runLeg({
     map: leg.map,
     params: paramsFor(leg, seed),
-    rules: leg.rules,
+    rules: { ...leg.rules, ...NO_WALL_CLOCK },
     seed: hashSeed('live-leg', leg.house, seed),
     start: { cat: { x: s.cat.x, y: s.cat.y, facing: s.cat.facing }, mouse: { x: s.mouse.x, y: s.mouse.y }, cheese: s.cheese },
     catCreate: leg.us === 'cat' ? ourCreate : rivalCreate,

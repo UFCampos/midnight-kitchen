@@ -2,6 +2,16 @@
 
 Each entry: version, date, one-line changelog sent to the site, local evidence, live result.
 
+## v14 (2026-12-03)
+
+**Sent to the site:** v14: the mouse no longer dodges for hundreds of turns beside a cat that holds the way to its hole: after 15 turns it hides in another one. Cat as v13.
+
+A targeted fix (`automation/CYCLE.md`, gate 2 "Targeted-fix exception"). Details: `docs/EXPERIMENTS.md` section "v14".
+
+**Local evidence** (v14 vs v13): door guard replay of the 13 live stand-off legs (`scripts/loop-replay.js --cat doorguard`, 16 seeds): +4.92 ±1.30; LordPock, Imanol-Meowtel and YunkBlaxx, 0-0 for v13 there as live, +16.50 / +7.00 / +16.13. Neutral elsewhere: paired real-house eval, now deterministic (fixed clock, no wall-clock limit), on the 168 v13 matches, 3 seeds, default models: whole matches +0.01 ±0.01 (mouse legs +0.01 ±0.01, cat legs +0.00 ±0.00); arena vs v13 (100 houses) seeds 4141 +0.12, 5252 −0.07, 6363 −0.12 (`--strict`), 0 errors; cycle gate check seed 7979 +0.18 ±0.42.
+
+**Live result:** pending.
+
 ## v13 (2026-12-03)
 
 **Sent to the site:** v13: the mouse remembers where it last saw a cat it can no longer hear, so it stops tunnelling back to a door a guarding cat watches. Cat as v12.
@@ -10,7 +20,7 @@ Details: `docs/EXPERIMENTS.md` section "v13". The simulator's bell range was rec
 
 **Local evidence** (v13 vs v12, recalibrated sim): paired real-house eval on the 113 v12 matches, 3 seeds, default models: whole matches +0.84 ±0.57 (mouse legs +0.80 ±0.57; with our v12 cat as the model +1.74 ±0.66). Guard-cat replay of the 20 live loop legs (`scripts/loop-replay.js --cat guard`, 16 seeds): +2.92 ±0.92; benser22 −5.25 → +7.50, Mikecostello407 −7.31 → +8.38. Arena vs v12 (100 houses): seeds 1313 +1.29, 2424 +1.12, 3535 +1.25 (`--strict`, run alone), 0 errors and 0 timeouts. On the old sim (bell heard up to 20-30) the change is neutral (arena −0.31 / +0.32, paired −0.02 ±0.08): it only acts while the cat cannot be heard. Our calls: mouse act avg 1.19 ms, max 5.3 ms (41x31 mansion).
 
-**Live result:** pending.
+**Live result** (site version 14, `automation/reports/v13.txt`): 113 matches, 70W/7D/36L, 27.4-18.0 points a match, Elo 1593 → 1576 (−17), rank #20 of 83. Cat 13.6-12.1 per leg, mouse 13.8-6.0. The second round went 6W/2D/19L against most of the top of the ladder.
 
 ## v12 (2026-12-02)
 

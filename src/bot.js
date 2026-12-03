@@ -236,6 +236,12 @@ const PARKED_SIGHTINGS = 5;
 // where we last saw it (the "ghost"), with a weight that fades to 0 over this many turns. The ghost only
 // changes costs (which hole, cheese or route), never the risk that decides whether to leave at all.
 const GHOST_TURNS = 40;
+// A stand-off: we head for a hole with the cat in sight and get no closer to its door, dodging beside the cat
+// (it holds the door, or the way to it). Live v13: 13 of 113 mouse legs had one of 20+ turns, 6 ended 0-0 after
+// 350+ turns of it (Agustin, Imanol, Timothy...). After this many turns in a row we give that hole up for
+// BLOCKED_HOLE_TURNS and hide elsewhere. Not at once: a cat that leaves the door to pounce often lets us slip in.
+const STANDOFF_TURNS = 15;
+const BLOCKED_HOLE_TURNS = 60;
 // Real game: caught twice carrying cheese toward a cat seen 2-3 tiles away (heavy turns pin us).
 // Live: 31 drops in one game. We dropped because the cat was coming, stepped off, and picked the
 // same cheese up again next turn (it is the closest), with the same cat still coming.
@@ -1232,6 +1238,8 @@ function createMouseBrain(ctx) {
     chasedIn: null,       // { hole, turn }: the cat made us leave this hole's door for the hole (see CHASED_IN_TURNS)
     tripTurns: 0,         // turns out of the holes since we last waited (see TRIP_RESET_TURNS)
     catStill: { tile: -1, sightings: 0 }, // the seen cat's tile and how many sightings in a row it has been there
+    standoff: { hole: -1, turns: 0, turn: 0, best: FAR }, // turns in a row heading for a hole, no closer than best (see STANDOFF_TURNS)
+    blockedHole: null,    // { hole, turn }: a hole given up after a stand-off on the way to it (see STANDOFF_TURNS)
   };
 
   /** @param {MouseObservation} obs @returns {ActionObject} */
@@ -1602,6 +1610,30 @@ function holeNumber(g, tile) {
   return g.holes.findIndex((h) => h.tile === tile);
 }
 
+/** The holes we may hide in: all of them but one given up after a stand-off on the way to it (see STANDOFF_TURNS). */
+function hidingHoles(g, mem, turn) {
+  const blocked = mem.blockedHole && turn - mem.blockedHole.turn <= BLOCKED_HOLE_TURNS ? mem.blockedHole.hole : -1;
+  return g.holes.filter((h, i) => i !== blocked).map((h) => h.tile);
+}
+
+/**
+ * Count the turns in a row we head for the same hole with the cat in sight and get no closer to its door than we
+ * already were (`best`), and give that hole up after STANDOFF_TURNS. A run home gets closer every turn and never
+ * counts. Live v13, without this, the cat held the door or the way to it, we kept heading for it, and guardStep
+ * kept us dodging beside the cat for 350+ turns (0-0 legs).
+ */
+function noteStandoff(g, view, mem, hole, turn) {
+  const dist = view.mouseDist[g.holes[hole].entrance];
+  const s = mem.standoff;
+  const seen = view.cat.quality === 'seen';
+  const stuck = seen && s.hole === hole && s.turn === turn - 1 && dist >= s.best;
+  mem.standoff = stuck ? { hole, turns: s.turns + 1, turn, best: s.best } : { hole, turns: seen ? 1 : 0, turn, best: dist };
+  if (mem.standoff.turns >= STANDOFF_TURNS) {
+    mem.blockedHole = { hole, turn };
+    mem.standoff = { hole: -1, turns: 0, turn, best: FAR };
+  }
+}
+
 function cheeseTiles(g, cheese) {
   return (cheese || []).map((c) => tileOf(g, c)).filter((i) => isWalkable(g, i));
 }
@@ -1687,9 +1719,11 @@ function mouseOutside(ctx, est, obs, view, mem) {
   }
   // On a door that is no longer safe: the cat is chasing us in (see CHASED_IN_TURNS).
   if (doorOf >= 0) mem.chasedIn = { hole: doorOf, turn: obs.turn };
-  const hide = bestRoute(view, holeTiles);
+  const hide = bestRoute(view, hidingHoles(g, mem, obs.turn)) || bestRoute(view, holeTiles);
   if (!hide) return stepAction(g, view, escapeStep(ctx, view), -1, 'no hole reachable: moving away from the cat');
-  return stepAction(g, view, hide.path[0], hide.goal, `${why}, hiding in hole ${holeNumber(g, hide.goal)}${hide.safe ? '' : ' (unsafe)'}`, hide.path);
+  noteStandoff(g, view, mem, holeNumber(g, hide.goal), obs.turn);
+  const gaveUp = mem.blockedHole && obs.turn - mem.blockedHole.turn <= BLOCKED_HOLE_TURNS ? ` (gave hole ${mem.blockedHole.hole} up: stand-off)` : '';
+  return stepAction(g, view, hide.path[0], hide.goal, `${why}, hiding in hole ${holeNumber(g, hide.goal)}${hide.safe ? '' : ' (unsafe)'}${gaveUp}`, hide.path);
 }
 
 /**

@@ -463,6 +463,20 @@ test('loadBot: sandboxed globals, seeded Math.random, captured console.log', () 
   assert.deepEqual(act.drainLogs(), []);
 });
 
+test('loadBot: with fixedClock the bot reads a clock that advances 1 ms per call, not the real time', () => {
+  const file = tempBot(`
+    function createBot(setup) {
+      return function act(obs) { return { move: 'STAY', debug: [Date.now(), Date.now()].join(',') }; };
+    }
+  `);
+  const setup = { role: 'cat', map: ROOM, rules: DEFAULT_RULES };
+  const act = loadBot(file, { fixedClock: true })(setup);
+  assert.equal(act({ turn: 1 }).debug, '1,2');
+  assert.equal(act({ turn: 2 }).debug, '3,4');
+  const [real] = loadBot(file)(setup)({ turn: 1 }).debug.split(',').map(Number);
+  assert.ok(real > 1e12, 'without fixedClock Date.now() is the real time');
+});
+
 test('loadBot: escape attempts fail, infinite loops are interrupted', () => {
   const escape = tempBot(`
     function createBot() {

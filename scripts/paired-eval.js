@@ -4,6 +4,8 @@
 // same start (cat, mouse, cheese) and with the same public numbers, once with A and once with B in
 // our seat, against the model of that opponent: a mouse model for the legs we played as the cat, a
 // cat model for the legs we played as the mouse. Same seeds for A and B, so the comparison is paired.
+// Deterministic (v14): the bots read a fixed clock and no wall-clock limit applies (simulate() in
+// live-vs-sim.js), so a busy machine cannot change a game and two identical bots compare exactly even.
 //
 // usage: node scripts/paired-eval.js --a sim/bots/v4.js [--b src/bot.js] [--logs replays/auto]
 //          [--seeds N] [--role cat|mouse] [--mice Name=bot,...] [--cats Name=bot,...] [--by-opponent] [--json file]

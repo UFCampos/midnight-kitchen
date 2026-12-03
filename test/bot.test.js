@@ -301,6 +301,32 @@ test('mouse remembers a cat out of earshot where it last saw it: no tunnelling b
   }
 });
 
+test('mouse in a stand-off with a cat holding the door of its hole gives that hole up and hides in another', () => {
+  // Live v13 vs Agustin-Meowtel, Imanol-Meowtel, Timothy...: the cat held the door of the hole we were heading for,
+  // and we dodged beside it for 350+ turns (0-0 legs). Here the cat sits on the door (1,1) of hole 0.
+  const map = mapFromRows([
+    '#H###################',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '#...................#',
+    '##################H##',
+  ]);
+  const bot = createBot({ role: 'mouse', map, rules: RULES });
+  const cat = { x: 1, y: 1, facing: 'E', stamina: 10 };
+  let at = [2, 2];
+  let gaveUp = -1;
+  for (let turn = 1; turn <= 20 && gaveUp < 0; turn++) {
+    const action = bot(mouseObs({ turn, cat, bell: 1.4 }, { x: at[0], y: at[1] }));
+    if (/hiding in hole 1/.test(action.debug)) gaveUp = turn;
+    else assert.match(action.debug, /hiding in hole 0/, `turn ${turn}: ${action.debug}`);
+    const next = after(at, action);
+    if (map.rows[next[1]][next[0]] === '.') at = next;
+  }
+  assert.ok(gaveUp > 5 && gaveUp <= 16, `gave hole 0 up at turn ${gaveUp}`);
+});
+
 test('mouse waiting on the door steps back into the hole when the cat comes close', () => {
   const action = mouseBot()(mouseObs({ cat: { x: 4, y: 3, facing: 'N', stamina: 10 }, bell: 2, cheese: [[7, 4]] }, { x: 4, y: 1 }));
   assert.equal(moveOf(action), 'N', action.debug);
