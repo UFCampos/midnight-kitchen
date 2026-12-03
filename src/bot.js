@@ -229,6 +229,13 @@ const TRIP_RESET_TURNS = 10;
 const CAMPED_HOLE_TURNS = 100;
 // A cat seen on the same tile this many times in a row is parked (a camper), not passing by.
 const PARKED_SIGHTINGS = 5;
+// Out of earshot, the cat-position set is "anywhere" and used to carry no danger at all, so from a far hole
+// the hole next to a guarded cheese looked free again. Live v12: 20 of 113 mouse legs tunnelled back and
+// forth 5+ times (benser22 6-16 and Mikecostello407 6-20 with 254 and 313 hidden turns), against cats that
+// guard a spot and rush the door when we show up. So, while we cannot hear it, the cat is assumed to be still
+// where we last saw it (the "ghost"), with a weight that fades to 0 over this many turns. The ghost only
+// changes costs (which hole, cheese or route), never the risk that decides whether to leave at all.
+const GHOST_TURNS = 40;
 // Real game: caught twice carrying cheese toward a cat seen 2-3 tiles away (heavy turns pin us).
 // Live: 31 drops in one game. We dropped because the cat was coming, stepped off, and picked the
 // same cheese up again next turn (it is the closest), with the same cat still coming.
@@ -1270,6 +1277,8 @@ function createMouseBrain(ctx) {
     action.debug = `${ctx.clock.cheap ? '[cheap mode] ' : ''}${action.debug} | cat ${describeCat(g, cat)} ${describeMouseEstimates(est)}`;
     if (cat.quality !== 'unknown') {
       for (const t of cat.tiles.slice(0, 15)) (action.debugTiles = action.debugTiles || []).push([tileX(g, t), tileY(g, t), 0.2]);
+    } else if (cat.ghost) {
+      (action.debugTiles = action.debugTiles || []).push([tileX(g, cat.ghost.tile), tileY(g, cat.ghost.tile), 0.2]);
     }
     return action;
   };
@@ -1320,17 +1329,28 @@ function trackCat(g, est, mem, obs) {
   mem.catTiles = tiles;
   mem.catTilesTurn = obs.turn;
 
-  const sprints = mem.lastSeenCat ? estimateCatSprints(est, mem.lastSeenCat.stamina) : DEFAULT_CAT_SPRINTS;
+  const last = mem.lastSeenCat;
+  const sprints = last ? estimateCatSprints(est, last.stamina) : DEFAULT_CAT_SPRINTS;
   let quality = 'unknown';
   if (tiles.length > 0 && bell !== null) quality = 'heard';
   else if (tiles.length > 0 && tiles.length <= Math.min(TRACKED_MAX_TILES, TRACKED_MAX_SHARE * g.walkableCount)) quality = 'tracked';
+
+  // No real news: the ghost of the cat where we last saw it (see GHOST_TURNS), unless that tile does not fit
+  // what we see and hear now (we would see it there, or hear it).
+  let ghost = null;
+  if (quality === 'unknown' && last && obs.turn - last.turn <= GHOST_TURNS) {
+    const tile = tileIndex(g, last.x, last.y);
+    if (tile >= 0 && fits(tile, false)) ghost = { tile, weight: 1 - (obs.turn - last.turn) / GHOST_TURNS };
+  }
   // A loud bell means the cat is sprinting at something: assume it has stamina to spare.
-  return { quality, tiles, sprints: obs.bellLoud ? Math.max(sprints, DEFAULT_CAT_SPRINTS) : sprints };
+  return { quality, tiles, ghost, sprints: obs.bellLoud ? Math.max(sprints, DEFAULT_CAT_SPRINTS) : sprints };
 }
 
 function describeCat(g, cat) {
   if (cat.quality === 'seen') return `seen at ${cat.seen.x},${cat.seen.y} facing ${cat.seen.facing}`;
-  if (cat.quality === 'unknown') return 'unknown';
+  if (cat.quality === 'unknown') {
+    return cat.ghost ? `unknown, ghost at ${tileX(g, cat.ghost.tile)},${tileY(g, cat.ghost.tile)} (${cat.ghost.weight.toFixed(2)})` : 'unknown';
+  }
   return `${cat.quality}, ${cat.tiles.length} tiles`;
 }
 
@@ -1398,12 +1418,17 @@ function buildMouseView(ctx, est, here, carrying, cat, riskTolerance) {
   // `turns` defaults to our walking time from here.
   const slackFor = (k, t, turns) => (g.kind[t] === HOLE ? Infinity : hypTimes[k][t] - turns);
   const slackAt = (t) => (catTime === null || g.kind[t] === HOLE ? Infinity : catTime[t] - mouseDist[t] * slow);
-  /** Average slack penalty over the hypotheses for being on tile t after `turns` turns. */
+  // Costs also count the ghost of a cat we no longer hear, at its fading weight (see GHOST_TURNS). Risks do not:
+  // slackFor, slackAt and catTime above only know the hypotheses.
+  const ghost = hypTimes.length === 0 ? cat.ghost : null;
+  const costTimes = ghost ? [catTimesFrom(g, distanceFrom(g, 'cat', ghost.tile), cat.sprints)] : hypTimes;
+  const costWeight = ghost ? ghost.weight : 1;
+  /** Average slack penalty over the hypotheses (or the ghost) for being on tile t after `turns` turns. */
   const expectedPenalty = (t, turns) => {
-    if (hypTimes.length === 0 || g.kind[t] === HOLE) return 0;
+    if (costTimes.length === 0 || g.kind[t] === HOLE) return 0;
     let sum = 0;
-    for (let k = 0; k < hypTimes.length; k++) sum += slackPenalty(hypTimes[k][t] - turns);
-    return sum / hypTimes.length;
+    for (let k = 0; k < costTimes.length; k++) sum += slackPenalty(costTimes[k][t] - turns);
+    return (costWeight * sum) / costTimes.length;
   };
   const penaltyAt = (t) => expectedPenalty(t, mouseDist[t] * slow)
     + (cat.quality === 'seen' && g.kind[t] !== HOLE && inCatCone(g, cat.seen, t, catRange) ? CONE_PENALTY : 0);
