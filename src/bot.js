@@ -224,9 +224,11 @@ const MAX_HIDE_TURNS = 15;       // after this many turns waiting in a row, go f
 // holes on a trip (waiting on a door does not count). Live v10 vs cubo1991 (0-23, 346 hidden turns): 33 of our 34
 // exits turned straight back at the door, and resetting the count on each exit kept us from ever being fed up.
 const TRIP_RESET_TURNS = 10;
-// After escaping a cat parked by a door, keep away from that hole until we see the cat elsewhere, for at most
-// this many turns (out of earshot, the tunnel costs would send us straight back to it).
+// After leaving a hole because a cat is parked by its door, keep away from that hole until we see the cat
+// elsewhere, for at most this many turns (out of earshot, the tunnel costs would send us straight back to it).
 const CAMPED_HOLE_TURNS = 100;
+// A cat seen on the same tile this many times in a row is parked (a camper), not passing by.
+const PARKED_SIGHTINGS = 5;
 // Real game: caught twice carrying cheese toward a cat seen 2-3 tiles away (heavy turns pin us).
 // Live: 31 drops in one game. We dropped because the cat was coming, stepped off, and picked the
 // same cheese up again next turn (it is the closest), with the same cat still coming.
@@ -1219,16 +1221,23 @@ function createMouseBrain(ctx) {
     waited: 0,            // turns waiting in holes or on their doors since our last pickup or real trip (patience, see riskTolerance)
     dropped: null,        // { tile, turn } of the last cheese we dropped (see DROP_COOLDOWN_TURNS)
     committed: false,     // we left because we were fed up with waiting: keep going unless we see the cat
-    campedHole: null,     // { hole, catTile, turn }: a hole we escaped from because a cat was parked by its door
+    campedHole: null,     // { hole, catTile, turn }: a hole we left because a cat was parked by its door (see CAMPED_HOLE_TURNS)
     chasedIn: null,       // { hole, turn }: the cat made us leave this hole's door for the hole (see CHASED_IN_TURNS)
     tripTurns: 0,         // turns out of the holes since we last waited (see TRIP_RESET_TURNS)
+    catStill: { tile: -1, sightings: 0 }, // the seen cat's tile and how many sightings in a row it has been there
   };
 
   /** @param {MouseObservation} obs @returns {ActionObject} */
   return function think(obs) {
     const you = obs.you;
     updateMouseEstimates(g, est, mem, obs);
-    if (obs.cat) mem.lastSeenCat = { ...obs.cat, turn: obs.turn };
+    if (obs.cat) {
+      mem.lastSeenCat = { ...obs.cat, turn: obs.turn };
+      // Count the sightings on the same tile in a row: a cat that stays put is parked (see PARKED_SIGHTINGS).
+      const seenTile = tileIndex(g, obs.cat.x, obs.cat.y);
+      const again = seenTile === mem.catStill.tile;
+      mem.catStill = { tile: seenTile, sightings: again ? mem.catStill.sightings + 1 : 1 };
+    }
     const camped = mem.campedHole;
     if (camped && (obs.turn - camped.turn > CAMPED_HOLE_TURNS || (obs.cat && tileIndex(g, obs.cat.x, obs.cat.y) !== camped.catTile))) {
       mem.campedHole = null;
@@ -1702,6 +1711,11 @@ function mouseInHole(ctx, est, mem, obs, view, cur) {
 
   if (best.hole !== cur && best.cost + TUNNEL_MIN_GAIN <= stay.cost) {
     mem.pendingTunnel = { from: cur, to: best.hole };
+    // Leaving because a parked cat watches this door: remember it, or out of earshot on the other side the
+    // costs send us straight back (live v11 vs MorningstarDev, 0-25: the cat sat 2 tiles from our door for
+    // 373 turns and we tunnelled between that hole and another 42 times, 335 turns underground).
+    const parked = view.cat.quality === 'seen' && mem.catStill.tile === view.cat.tiles[0] && mem.catStill.sightings >= PARKED_SIGHTINGS;
+    if (parked && !doorIsSafe(view, door)) mem.campedHole = { hole: cur, catTile: view.cat.tiles[0], turn: obs.turn };
     return {
       move: 'STAY',
       tunnel: best.hole,

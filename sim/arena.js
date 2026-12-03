@@ -20,6 +20,8 @@ const USAGE = `Usage: node sim/arena.js [options]
   --kind <kind>     only this house kind: ${HOUSE_KINDS.join(' | ')}
   --json            print the summary as JSON
   --strict          interrupt bot calls that run past 50 ms (slower: ~0.1 ms extra per call)
+                    In every mode a leg with a timeout is played again (at most twice) and the first run
+                    without one counts: a pause of the machine moves, a slow bot times out every run.
   --show <i>        play only house i and print ASCII frames
       --leg <1|2>   which leg to show (default 1)
       --from <t>    first turn to show (default 1)
@@ -29,14 +31,57 @@ const USAGE = `Usage: node sim/arena.js [options]
 
 // ------------------------------------------------------------------ playing
 
+/**
+ * A full garbage collection between legs, for --strict. The arena plays every leg in one process, so the heap
+ * fills with the bots of finished legs and a major collection (44.6 ms measured on seed 5813) can land inside
+ * any act and turn it into a timeout on either side, at random (the v11 mirror got 3 and 1 in two runs). On the
+ * site each match runs on its own. Collecting between legs keeps those pauses out of the timed calls.
+ * Uses `gc` if node was started with --expose-gc, else enables it through V8 flags; null if neither works.
+ */
+const collectGarbage = (() => {
+  if (typeof global.gc === 'function') return global.gc;
+  try {
+    require('node:v8').setFlagsFromString('--expose-gc');
+    return require('node:vm').runInNewContext('gc');
+  } catch {
+    return null;
+  }
+})();
+
+// How many times a leg with a timeout is played again (see untilNoTimeout).
+const TIMEOUT_REPLAYS = 2;
+
+/**
+ * Plays a leg with `playOnce()` and, while the run has a timeout, plays it again (same house, seeds and bots),
+ * at most TIMEOUT_REPLAYS times. The first run without a timeout counts; if every run has one, the last counts.
+ * Why: this desktop sometimes pauses the whole process for 50 ms or more, and a pause inside any act turns it
+ * into a timeout for whichever bot was playing. Measured: one or two legs in 200 per run, on either side, a
+ * different house and turn every run, and the same leg replayed is clean (docs/EXPERIMENTS.md, v12 "Per-turn
+ * time"). A bot that is really too slow is slow on every run, so its timeouts stay. The returned run keeps the
+ * timeouts of the runs played again in `replayedTimeouts`, and the arena lists them.
+ */
+function untilNoTimeout(playOnce) {
+  const replayedTimeouts = [];
+  let leg = playOnce();
+  while (leg.stats.timeouts.cat + leg.stats.timeouts.mouse > 0 && replayedTimeouts.length < TIMEOUT_REPLAYS) {
+    replayedTimeouts.push(leg.stats.timeoutCalls);
+    leg = playOnce();
+  }
+  leg.replayedTimeouts = replayedTimeouts;
+  return leg;
+}
+
 function playLeg(opts, house, catFile, mouseFile, legNumber, record) {
-  return runLeg({
-    map: house.map,
-    params: house.params,
-    seed: house.legSeed,
-    catCreate: loadBot(catFile, { seed: botSeed(house, legNumber, 'cat'), hardTimeout: opts.strict }),
-    mouseCreate: loadBot(mouseFile, { seed: botSeed(house, legNumber, 'mouse'), hardTimeout: opts.strict }),
-    record,
+  return untilNoTimeout(() => {
+    if (opts.strict && collectGarbage) collectGarbage();
+    return runLeg({
+      map: house.map,
+      params: house.params,
+      seed: house.legSeed,
+      catCreate: loadBot(catFile, { seed: botSeed(house, legNumber, 'cat'), hardTimeout: opts.strict }),
+      mouseCreate: loadBot(mouseFile, { seed: botSeed(house, legNumber, 'mouse'), hardTimeout: opts.strict }),
+      record,
+    });
   });
 }
 
@@ -66,6 +111,9 @@ function runArena(opts) {
     sideB: s.sideB,
     kinds: s.kinds,
     errorSamples: s.errorSamples,
+    timeoutSamples: s.timeoutSamples,
+    replays: s.replays,
+    replaySamples: s.replaySamples,
     seconds: (Date.now() - started) / 1000,
   };
 }
@@ -95,11 +143,16 @@ function formatSummary(s) {
     row('timeouts', s.sideA.timeouts, s.sideB.timeouts),
     row('invalid actions', s.sideA.invalid, s.sideB.invalid),
     row('legs out of time', s.sideA.outOfTime, s.sideB.outOfTime),
+    `  legs played again after a timeout: ${s.replays} (the first run without one counts)`,
     '',
     'By kind (A - B):',
     ...Object.entries(s.kinds).map(([kind, k]) => `  ${kind.padEnd(8)} n=${String(k.houses).padEnd(4)} ${signed(k.mean)} ± ${fmt(k.ci95)}`),
   ];
   if (s.errorSamples.length) lines.push('', 'First errors:', ...s.errorSamples.map((e) => `  ${e}`));
+  if (s.timeoutSamples && s.timeoutSamples.length) lines.push('', 'First timeouts:', ...s.timeoutSamples.map((e) => `  ${e}`));
+  if (s.replaySamples && s.replaySamples.length) {
+    lines.push('', 'Timeouts in runs that were played again:', ...s.replaySamples.map((e) => `  ${e}`));
+  }
   return lines.join('\n');
 }
 
@@ -220,4 +273,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { runArena, playHouse, formatSummary, renderTurn, main };
+module.exports = { runArena, playHouse, untilNoTimeout, formatSummary, renderTurn, main };

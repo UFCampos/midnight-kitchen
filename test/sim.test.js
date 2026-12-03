@@ -10,7 +10,7 @@ const { HOUSE_KINDS, LAYOUT_RANGES } = require('../sim/params.mjs');
 const { generateHouse, buildMap, validateMap } = require('../sim/mapgen.mjs');
 const { runLeg, normalizeAction, DEFAULT_RULES } = require('../sim/engine.mjs');
 const { loadBot } = require('../sim/loadBot');
-const { runArena } = require('../sim/arena');
+const { runArena, untilNoTimeout } = require('../sim/arena');
 
 // ------------------------------------------------------------------ helpers
 
@@ -499,4 +499,40 @@ test('arena: plays both legs and reports W/D/L', () => {
   assert.ok(s.diff.mean > 0, 'greedy beats idle');
   // (An idle cat may still catch a greedy mouse that walks into it, so we don't assert 0 catches.)
   assert.equal(s.sideB.deliveries, 0, 'idle mouse never leaves its hole, so never delivers');
+});
+
+test('arena: a leg with a timeout is played again, and the first run without one counts', () => {
+  const run = (timeouts) => ({
+    stats: { timeouts: { cat: timeouts, mouse: 0 }, timeoutCalls: timeouts ? [{ role: 'cat', turn: 7, ms: 60 }] : [] },
+  });
+  // A pause of the machine: the first run times out, the next one does not.
+  const runs = [run(1), run(0), run(0)];
+  let played = 0;
+  const leg = untilNoTimeout(() => runs[played++]);
+  assert.equal(played, 2);
+  assert.equal(leg, runs[1]);
+  assert.deepEqual(leg.replayedTimeouts, [[{ role: 'cat', turn: 7, ms: 60 }]]);
+  // A bot that is too slow times out on every run: after two replays the last run counts, timeout included.
+  played = 0;
+  const slow = untilNoTimeout(() => { played++; return run(1); });
+  assert.equal(played, 3);
+  assert.equal(slow.stats.timeouts.cat, 1);
+  assert.equal(slow.replayedTimeouts.length, 2);
+});
+
+test('arena: a bot that is really too slow keeps its timeouts after the replays', () => {
+  // Busy-waits past the 50 ms limit on its third act, in every run.
+  const source = `function createBot() {
+    let calls = 0;
+    return function act() {
+      if (++calls === 3) { const until = Date.now() + 80; while (Date.now() < until) { /* busy */ } }
+      return { move: 'STAY' };
+    };
+  }`;
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mk-bot-')), 'slow.js');
+  fs.writeFileSync(file, source);
+  const s = runArena({ a: file, b: path.join(__dirname, '../sim/bots/idle.js'), houses: 1, seed: 1, strict: true });
+  assert.ok(s.sideA.timeouts >= 2, 'a timeout in each leg, still there after the replays');
+  assert.equal(s.replays, 4, 'each leg played twice more');
+  assert.equal(s.sideB.timeouts, 0);
 });

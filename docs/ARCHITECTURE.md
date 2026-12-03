@@ -71,8 +71,10 @@ new ArenaTally().addHouse(house, [leg1, leg2]); tally.summary()          // W/D/
 
 ### `sim/arena.js` (CLI)
 ```
-node sim/arena.js --a src/bot.js --b sim/bots/greedy.js --houses 200 --seed 1 [--kind pantry] [--json]
+node sim/arena.js --a src/bot.js --b sim/bots/greedy.js --houses 200 --seed 1 [--kind pantry] [--json] [--strict]
 ```
+A leg with a timeout is played again (same house, seeds and bots, at most twice) and the first run without one
+counts; the output lists those timeouts (`untilNoTimeout`; docs/EXPERIMENTS.md, v12 "Per-turn time").
 For each house: leg 1 = A cat vs B mouse, leg 2 = B cat vs A mouse. Match score = cat pts + mouse pts.
 Prints: W/D/L, mean score diff ± 95% CI, catches, deliveries, hiding tax, avg ms/turn, errors.
 
