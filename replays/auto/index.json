@@ -1,5 +1,1409 @@
 [
   {
+    "match": 553168,
+    "version": 14,
+    "playedAt": 1796331270329,
+    "opponent": "jeremiasbustos186-sketch",
+    "leg": 2,
+    "file": "daa1498590d9-UFCampos-vs-jeremiasbustos186-sketch.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "jeremiasbustos186-sketch"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 553168,
+    "version": 14,
+    "playedAt": 1796331270329,
+    "opponent": "jeremiasbustos186-sketch",
+    "leg": 1,
+    "file": "daa1498590d9-jeremiasbustos186-sketch-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "jeremiasbustos186-sketch",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 553101,
+    "version": 14,
+    "playedAt": 1796331203184,
+    "opponent": "Gon159x",
+    "leg": 1,
+    "file": "8c7093eb887d-UFCampos-vs-Gon159x.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Gon159x"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 553101,
+    "version": 14,
+    "playedAt": 1796331203184,
+    "opponent": "Gon159x",
+    "leg": 2,
+    "file": "8c7093eb887d-Gon159x-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "Gon159x",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 3,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 553081,
+    "version": 14,
+    "playedAt": 1796331178553,
+    "opponent": "Orlando3486",
+    "leg": 1,
+    "file": "c230cb745792-UFCampos-vs-Orlando3486.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Orlando3486"
+    },
+    "score": {
+      "cat": 2,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 553081,
+    "version": 14,
+    "playedAt": 1796331178553,
+    "opponent": "Orlando3486",
+    "leg": 2,
+    "file": "c230cb745792-Orlando3486-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "Orlando3486",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 2,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 552948,
+    "version": 14,
+    "playedAt": 1796331043101,
+    "opponent": "Byte-Entropy",
+    "leg": 2,
+    "file": "53b1c68ed64a-UFCampos-vs-Byte-Entropy.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Byte-Entropy"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 552948,
+    "version": 14,
+    "playedAt": 1796331043101,
+    "opponent": "Byte-Entropy",
+    "leg": 1,
+    "file": "53b1c68ed64a-Byte-Entropy-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "Byte-Entropy",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 552935,
+    "version": 14,
+    "playedAt": 1796331023798,
+    "opponent": "ortega-pablo",
+    "leg": 2,
+    "file": "841828c4489c-UFCampos-vs-ortega-pablo.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "ortega-pablo"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 552935,
+    "version": 14,
+    "playedAt": 1796331023798,
+    "opponent": "ortega-pablo",
+    "leg": 1,
+    "file": "841828c4489c-ortega-pablo-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "ortega-pablo",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 552855,
+    "version": 14,
+    "playedAt": 1796330944844,
+    "opponent": "lauty95",
+    "leg": 1,
+    "file": "86926cfa5e70-UFCampos-vs-lauty95.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "lauty95"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 552855,
+    "version": 14,
+    "playedAt": 1796330944844,
+    "opponent": "lauty95",
+    "leg": 2,
+    "file": "86926cfa5e70-lauty95-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "lauty95",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 552832,
+    "version": 14,
+    "playedAt": 1796330925401,
+    "opponent": "APaggiHitta",
+    "leg": 1,
+    "file": "7626c9baa8c7-UFCampos-vs-APaggiHitta.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "APaggiHitta"
+    },
+    "score": {
+      "cat": 3,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 552832,
+    "version": 14,
+    "playedAt": 1796330925401,
+    "opponent": "APaggiHitta",
+    "leg": 2,
+    "file": "7626c9baa8c7-APaggiHitta-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "APaggiHitta",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552772,
+    "version": 14,
+    "playedAt": 1796330861634,
+    "opponent": "GianGrav",
+    "leg": 2,
+    "file": "41a60b2fbeb6-UFCampos-vs-GianGrav.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "GianGrav"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 552772,
+    "version": 14,
+    "playedAt": 1796330861634,
+    "opponent": "GianGrav",
+    "leg": 1,
+    "file": "41a60b2fbeb6-GianGrav-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "GianGrav",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 2,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552767,
+    "version": 14,
+    "playedAt": 1796330858489,
+    "opponent": "fermintaboada",
+    "leg": 1,
+    "file": "f6fb6e8a0d74-UFCampos-vs-fermintaboada.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "fermintaboada"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 552767,
+    "version": 14,
+    "playedAt": 1796330858489,
+    "opponent": "fermintaboada",
+    "leg": 2,
+    "file": "f6fb6e8a0d74-fermintaboada-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "fermintaboada",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 0,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552740,
+    "version": 14,
+    "playedAt": 1796330832255,
+    "opponent": "PorrettiAaron",
+    "leg": 2,
+    "file": "e0baf2010029-UFCampos-vs-PorrettiAaron.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "PorrettiAaron"
+    },
+    "score": {
+      "cat": 4,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 552740,
+    "version": 14,
+    "playedAt": 1796330832255,
+    "opponent": "PorrettiAaron",
+    "leg": 1,
+    "file": "e0baf2010029-PorrettiAaron-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "PorrettiAaron",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 3,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 552705,
+    "version": 14,
+    "playedAt": 1796330800145,
+    "opponent": "Imanol-Meowtel",
+    "leg": 2,
+    "file": "500b43a5088c-UFCampos-vs-Imanol-Meowtel.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Imanol-Meowtel"
+    },
+    "score": {
+      "cat": 4,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 552705,
+    "version": 14,
+    "playedAt": 1796330800145,
+    "opponent": "Imanol-Meowtel",
+    "leg": 1,
+    "file": "500b43a5088c-Imanol-Meowtel-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "Imanol-Meowtel",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 552684,
+    "version": 14,
+    "playedAt": 1796330784820,
+    "opponent": "NKGarzonGrajales",
+    "leg": 1,
+    "file": "03ff08df44e9-UFCampos-vs-NKGarzonGrajales.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "NKGarzonGrajales"
+    },
+    "score": {
+      "cat": 40,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 552684,
+    "version": 14,
+    "playedAt": 1796330784820,
+    "opponent": "NKGarzonGrajales",
+    "leg": 2,
+    "file": "03ff08df44e9-NKGarzonGrajales-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "NKGarzonGrajales",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 1,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 552676,
+    "version": 14,
+    "playedAt": 1796330776306,
+    "opponent": "Bruno-Meowtel",
+    "leg": 2,
+    "file": "5e68b17989e3-UFCampos-vs-Bruno-Meowtel.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Bruno-Meowtel"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 552676,
+    "version": 14,
+    "playedAt": 1796330776306,
+    "opponent": "Bruno-Meowtel",
+    "leg": 1,
+    "file": "5e68b17989e3-Bruno-Meowtel-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "Bruno-Meowtel",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 552673,
+    "version": 14,
+    "playedAt": 1796330772867,
+    "opponent": "Akl-PY",
+    "leg": 1,
+    "file": "eda711d063c0-UFCampos-vs-Akl-PY.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Akl-PY"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 552673,
+    "version": 14,
+    "playedAt": 1796330772867,
+    "opponent": "Akl-PY",
+    "leg": 2,
+    "file": "eda711d063c0-Akl-PY-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "Akl-PY",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 552655,
+    "version": 14,
+    "playedAt": 1796330755658,
+    "opponent": "joserodrim2",
+    "leg": 2,
+    "file": "da4608071801-UFCampos-vs-joserodrim2.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "joserodrim2"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 552655,
+    "version": 14,
+    "playedAt": 1796330755658,
+    "opponent": "joserodrim2",
+    "leg": 1,
+    "file": "da4608071801-joserodrim2-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "joserodrim2",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 3,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 552569,
+    "version": 14,
+    "playedAt": 1796330664524,
+    "opponent": "Timothy",
+    "leg": 2,
+    "file": "1667b260a234-UFCampos-vs-Timothy.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Timothy"
+    },
+    "score": {
+      "cat": 22,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 552569,
+    "version": 14,
+    "playedAt": 1796330664524,
+    "opponent": "Timothy",
+    "leg": 1,
+    "file": "1667b260a234-Timothy-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "Timothy",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 0,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 552564,
+    "version": 14,
+    "playedAt": 1796330659163,
+    "opponent": "SantiagoChavez",
+    "leg": 1,
+    "file": "1adb74904d46-UFCampos-vs-SantiagoChavez.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "SantiagoChavez"
+    },
+    "score": {
+      "cat": 1,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 552564,
+    "version": 14,
+    "playedAt": 1796330659163,
+    "opponent": "SantiagoChavez",
+    "leg": 2,
+    "file": "1adb74904d46-SantiagoChavez-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "SantiagoChavez",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 1,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 552507,
+    "version": 14,
+    "playedAt": 1796330604936,
+    "opponent": "PablitoCortes",
+    "leg": 1,
+    "file": "356676c79011-UFCampos-vs-PablitoCortes.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "PablitoCortes"
+    },
+    "score": {
+      "cat": 7,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 552507,
+    "version": 14,
+    "playedAt": 1796330604936,
+    "opponent": "PablitoCortes",
+    "leg": 2,
+    "file": "356676c79011-PablitoCortes-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "PablitoCortes",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 552430,
+    "version": 14,
+    "playedAt": 1796330529786,
+    "opponent": "Fpaganoni",
+    "leg": 2,
+    "file": "e7f38184b0d0-UFCampos-vs-Fpaganoni.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Fpaganoni"
+    },
+    "score": {
+      "cat": 7,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552430,
+    "version": 14,
+    "playedAt": 1796330529786,
+    "opponent": "Fpaganoni",
+    "leg": 1,
+    "file": "e7f38184b0d0-Fpaganoni-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "Fpaganoni",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 552412,
+    "version": 14,
+    "playedAt": 1796330512284,
+    "opponent": "andresdelossantos99",
+    "leg": 1,
+    "file": "a4f864b7ce8c-UFCampos-vs-andresdelossantos99.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "andresdelossantos99"
+    },
+    "score": {
+      "cat": 26,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 552412,
+    "version": 14,
+    "playedAt": 1796330512284,
+    "opponent": "andresdelossantos99",
+    "leg": 2,
+    "file": "a4f864b7ce8c-andresdelossantos99-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "andresdelossantos99",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 30
+    }
+  },
+  {
+    "match": 552386,
+    "version": 14,
+    "playedAt": 1796330490080,
+    "opponent": "YunkBlaxx",
+    "leg": 1,
+    "file": "d3c73944279c-UFCampos-vs-YunkBlaxx.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "YunkBlaxx"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 36
+    }
+  },
+  {
+    "match": 552386,
+    "version": 14,
+    "playedAt": 1796330490080,
+    "opponent": "YunkBlaxx",
+    "leg": 2,
+    "file": "d3c73944279c-YunkBlaxx-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "YunkBlaxx",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 24
+    }
+  },
+  {
+    "match": 552328,
+    "version": 14,
+    "playedAt": 1796330130011,
+    "opponent": "Fpaganoni",
+    "leg": 2,
+    "file": "b5424880ee21-UFCampos-vs-Fpaganoni.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Fpaganoni"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 552328,
+    "version": 14,
+    "playedAt": 1796330130011,
+    "opponent": "Fpaganoni",
+    "leg": 1,
+    "file": "b5424880ee21-Fpaganoni-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "Fpaganoni",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 552317,
+    "version": 14,
+    "playedAt": 1796330120588,
+    "opponent": "Orlando3486",
+    "leg": 1,
+    "file": "eba628ac14fe-UFCampos-vs-Orlando3486.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Orlando3486"
+    },
+    "score": {
+      "cat": 4,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552317,
+    "version": 14,
+    "playedAt": 1796330120588,
+    "opponent": "Orlando3486",
+    "leg": 2,
+    "file": "eba628ac14fe-Orlando3486-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "Orlando3486",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 4,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 552312,
+    "version": 14,
+    "playedAt": 1796330113322,
+    "opponent": "GianGrav",
+    "leg": 2,
+    "file": "afc5d191907b-UFCampos-vs-GianGrav.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "GianGrav"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 33
+    }
+  },
+  {
+    "match": 552312,
+    "version": 14,
+    "playedAt": 1796330113322,
+    "opponent": "GianGrav",
+    "leg": 1,
+    "file": "afc5d191907b-GianGrav-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "GianGrav",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 552301,
+    "version": 14,
+    "playedAt": 1796330098936,
+    "opponent": "YunkBlaxx",
+    "leg": 1,
+    "file": "b9756bd9394d-UFCampos-vs-YunkBlaxx.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "YunkBlaxx"
+    },
+    "score": {
+      "cat": 4,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 552301,
+    "version": 14,
+    "playedAt": 1796330098936,
+    "opponent": "YunkBlaxx",
+    "leg": 2,
+    "file": "b9756bd9394d-YunkBlaxx-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "YunkBlaxx",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 9,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552246,
+    "version": 14,
+    "playedAt": 1796330039172,
+    "opponent": "PorrettiAaron",
+    "leg": 2,
+    "file": "f635980f2d4c-UFCampos-vs-PorrettiAaron.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "PorrettiAaron"
+    },
+    "score": {
+      "cat": 13,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552246,
+    "version": 14,
+    "playedAt": 1796330039172,
+    "opponent": "PorrettiAaron",
+    "leg": 1,
+    "file": "f635980f2d4c-PorrettiAaron-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "PorrettiAaron",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 3,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 552243,
+    "version": 14,
+    "playedAt": 1796330036266,
+    "opponent": "SantiagoChavez",
+    "leg": 1,
+    "file": "6a9525d15001-UFCampos-vs-SantiagoChavez.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "SantiagoChavez"
+    },
+    "score": {
+      "cat": 7,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 552243,
+    "version": 14,
+    "playedAt": 1796330036266,
+    "opponent": "SantiagoChavez",
+    "leg": 2,
+    "file": "6a9525d15001-SantiagoChavez-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "SantiagoChavez",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 7,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 552240,
+    "version": 14,
+    "playedAt": 1796330033408,
+    "opponent": "fermintaboada",
+    "leg": 1,
+    "file": "07a064f6105b-UFCampos-vs-fermintaboada.jsonl",
+    "you": "cat",
+    "house": "pantry",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "fermintaboada"
+    },
+    "score": {
+      "cat": 10,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 552240,
+    "version": 14,
+    "playedAt": 1796330033408,
+    "opponent": "fermintaboada",
+    "leg": 2,
+    "file": "07a064f6105b-fermintaboada-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "pantry",
+    "players": {
+      "cat": "fermintaboada",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 0,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 552225,
+    "version": 14,
+    "playedAt": 1796330018596,
+    "opponent": "jeremiasbustos186-sketch",
+    "leg": 2,
+    "file": "d26d00a1eb7d-UFCampos-vs-jeremiasbustos186-sketch.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "jeremiasbustos186-sketch"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 552225,
+    "version": 14,
+    "playedAt": 1796330018596,
+    "opponent": "jeremiasbustos186-sketch",
+    "leg": 1,
+    "file": "d26d00a1eb7d-jeremiasbustos186-sketch-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "jeremiasbustos186-sketch",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552201,
+    "version": 14,
+    "playedAt": 1796329999312,
+    "opponent": "Lucas-Meowtel",
+    "leg": 2,
+    "file": "e337c4355046-UFCampos-vs-Lucas-Meowtel.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Lucas-Meowtel"
+    },
+    "score": {
+      "cat": 7,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 552201,
+    "version": 14,
+    "playedAt": 1796329999312,
+    "opponent": "Lucas-Meowtel",
+    "leg": 1,
+    "file": "e337c4355046-Lucas-Meowtel-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "Lucas-Meowtel",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 552187,
+    "version": 14,
+    "playedAt": 1796329986218,
+    "opponent": "Imanol-Meowtel",
+    "leg": 2,
+    "file": "617369227d09-UFCampos-vs-Imanol-Meowtel.jsonl",
+    "you": "cat",
+    "house": "mansion",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Imanol-Meowtel"
+    },
+    "score": {
+      "cat": 2,
+      "mouse": 15
+    }
+  },
+  {
+    "match": 552187,
+    "version": 14,
+    "playedAt": 1796329986218,
+    "opponent": "Imanol-Meowtel",
+    "leg": 1,
+    "file": "617369227d09-Imanol-Meowtel-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "mansion",
+    "players": {
+      "cat": "Imanol-Meowtel",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 4,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 552088,
+    "version": 14,
+    "playedAt": 1796329878519,
+    "opponent": "PablitoCortes",
+    "leg": 1,
+    "file": "c952b021ba85-UFCampos-vs-PablitoCortes.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "PablitoCortes"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 552088,
+    "version": 14,
+    "playedAt": 1796329878519,
+    "opponent": "PablitoCortes",
+    "leg": 2,
+    "file": "c952b021ba85-PablitoCortes-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "PablitoCortes",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 12,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 552032,
+    "version": 14,
+    "playedAt": 1796329811479,
+    "opponent": "Agustin-Meowtel",
+    "leg": 2,
+    "file": "295492cd96ea-UFCampos-vs-Agustin-Meowtel.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Agustin-Meowtel"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 552032,
+    "version": 14,
+    "playedAt": 1796329811479,
+    "opponent": "Agustin-Meowtel",
+    "leg": 1,
+    "file": "295492cd96ea-Agustin-Meowtel-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "Agustin-Meowtel",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 6
+    }
+  },
+  {
+    "match": 551996,
+    "version": 14,
+    "playedAt": 1796329772380,
+    "opponent": "tobigonzalez99",
+    "leg": 2,
+    "file": "e5cb25b90431-UFCampos-vs-tobigonzalez99.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "tobigonzalez99"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 551996,
+    "version": 14,
+    "playedAt": 1796329772380,
+    "opponent": "tobigonzalez99",
+    "leg": 1,
+    "file": "e5cb25b90431-tobigonzalez99-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "tobigonzalez99",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 6,
+      "mouse": 18
+    }
+  },
+  {
+    "match": 551959,
+    "version": 14,
+    "playedAt": 1796329734197,
+    "opponent": "Bruno-Meowtel",
+    "leg": 2,
+    "file": "900273b5e928-UFCampos-vs-Bruno-Meowtel.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Bruno-Meowtel"
+    },
+    "score": {
+      "cat": 2,
+      "mouse": 3
+    }
+  },
+  {
+    "match": 551959,
+    "version": 14,
+    "playedAt": 1796329734197,
+    "opponent": "Bruno-Meowtel",
+    "leg": 1,
+    "file": "900273b5e928-Bruno-Meowtel-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "Bruno-Meowtel",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 1,
+      "mouse": 0
+    }
+  },
+  {
+    "match": 551833,
+    "version": 14,
+    "playedAt": 1796329595542,
+    "opponent": "Julianabonet15",
+    "leg": 2,
+    "file": "448f3035bc53-UFCampos-vs-Julianabonet15.jsonl",
+    "you": "cat",
+    "house": "ranch",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Julianabonet15"
+    },
+    "score": {
+      "cat": 8,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 551833,
+    "version": 14,
+    "playedAt": 1796329595542,
+    "opponent": "Julianabonet15",
+    "leg": 1,
+    "file": "448f3035bc53-Julianabonet15-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "ranch",
+    "players": {
+      "cat": "Julianabonet15",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 4,
+      "mouse": 27
+    }
+  },
+  {
+    "match": 551814,
+    "version": 14,
+    "playedAt": 1796329576510,
+    "opponent": "jsstagno90",
+    "leg": 2,
+    "file": "c592faf6eb5d-UFCampos-vs-jsstagno90.jsonl",
+    "you": "cat",
+    "house": "cottage",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "jsstagno90"
+    },
+    "score": {
+      "cat": 14,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 551814,
+    "version": 14,
+    "playedAt": 1796329576510,
+    "opponent": "jsstagno90",
+    "leg": 1,
+    "file": "c592faf6eb5d-jsstagno90-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "cottage",
+    "players": {
+      "cat": "jsstagno90",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 7,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 551789,
+    "version": 14,
+    "playedAt": 1796329552721,
+    "opponent": "Byte-Entropy",
+    "leg": 2,
+    "file": "af1e5dd378a6-UFCampos-vs-Byte-Entropy.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "Byte-Entropy"
+    },
+    "score": {
+      "cat": 11,
+      "mouse": 12
+    }
+  },
+  {
+    "match": 551789,
+    "version": 14,
+    "playedAt": 1796329552721,
+    "opponent": "Byte-Entropy",
+    "leg": 1,
+    "file": "af1e5dd378a6-Byte-Entropy-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "Byte-Entropy",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 21
+    }
+  },
+  {
+    "match": 551753,
+    "version": 14,
+    "playedAt": 1796329513270,
+    "opponent": "cubo1991",
+    "leg": 2,
+    "file": "86c0112312da-UFCampos-vs-cubo1991.jsonl",
+    "you": "cat",
+    "house": "kitchen",
+    "players": {
+      "cat": "UFCampos",
+      "mouse": "cubo1991"
+    },
+    "score": {
+      "cat": 5,
+      "mouse": 9
+    }
+  },
+  {
+    "match": 551753,
+    "version": 14,
+    "playedAt": 1796329513270,
+    "opponent": "cubo1991",
+    "leg": 1,
+    "file": "86c0112312da-cubo1991-vs-UFCampos.jsonl",
+    "you": "mouse",
+    "house": "kitchen",
+    "players": {
+      "cat": "cubo1991",
+      "mouse": "UFCampos"
+    },
+    "score": {
+      "cat": 16,
+      "mouse": 27
+    }
+  },
+  {
     "match": 551719,
     "version": 14,
     "playedAt": 1796329483542,
