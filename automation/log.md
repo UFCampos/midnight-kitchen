@@ -84,3 +84,4 @@
 - 2026-12-02T22:53:29Z improving: still blocked (C: 192M free), already reported — waiting on user.
 - 2026-12-02T23:23:32Z improving: still blocked (C: 204M free), already reported — waiting on user.
 - 2026-12-02T23:59:49Z improving: disk OK again (C: 2.4G). PR #15 gates: test/check/index/changelog pass; arena seed 90417 strict x2 -0.04±0.08, 0 errors, 3 timeouts each run (both bots, machine pauses). Not merged; asked user on Discord, blocked: v12-timeouts-decision.
+- 2026-12-03T00:47:35Z improving → awaiting-upload: disk freed (C: 9.3G); PR #15 (v12) re-gated: arena seed 61729 --strict vs v11 0 errors, 0 timeouts (mansion +0.32±0.63, rest draws), tests 71/71, check ok; merged. Submit 403, Discord asked for manual upload.
