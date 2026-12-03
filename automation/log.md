@@ -96,3 +96,4 @@
 - 2026-12-03T05:33:35Z awaiting-upload → measuring: v13 live (site version 14), new 60-match window; pulled 138 legs
 - 2026-12-03T06:02:50Z measuring → improving: v13 (site v14) 113 matches, 70/7/36, Elo 1593→1576 (-17); report posted to Discord, frozen sim/bots/v13.js, v14 task sent to bot thread. Pulled 90 legs.
 - 2026-12-03T06:33:03Z improving: pulled replays (88 new legs), bot thread still running on v14, no PR yet
+- 2026-12-03T08:32:19Z improving: bot thread paused by usage limit (resets 08:30Z); pulled replays, no PR yet, waiting.
