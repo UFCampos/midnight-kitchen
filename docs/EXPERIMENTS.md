@@ -739,3 +739,71 @@ walks back to its post. With the live bell range, v12 loops again on the two wor
 - `npm run check`: mouse act avg 1.19 ms, max 5.3 ms on the 41x31 mansion.
 
 The 20 loop legs (`--legs`): `dd0c3f4aaae1-benser22,4d8bb3d53a75-Mikecostello407,f44e22e05aba-lucianoagomez,0e7b40c31582-SantiagoChavez,5a10b97f07db-Akl-PY,d23d85b9c106-APaggiHitta,ec1ad8fa6e32-PablitoCortes,fda14c47f893-MCacciavillani,dfef0187e962-GianGrav,f05dcf1866d8-MartinCanoARG,513e90d95fd0-Orlando3486,1ce1985d5fab-MorningstarDev,1783ac08193e-tobigonzalez99,2ce8e6713b21-JCJuniorCardenas,2483514d9ac4-joserodrim2,7ef1283b17a7-dedaFSdeveloper,b405b176c882-Byte-Entropy,4f21c5f90758-ortega-pablo,ae3c672fd752-AlmaCane,87fd70fe0a7d-Federicoivanshaieb-git`.
+
+## v14 (2026-12-03): stand-offs beside a cat that holds the way home
+Live v13 (site version 14, `automation/reports/v13.txt`, 113 matches): 70W/7D/36L, Elo 1593 → 1576 (−17), rank #20
+of 83; our cat 13.6-12.1 per leg, our mouse 13.8-6.0. Two rounds: 61W/5D/16L (Elo +17), then 6W/2D/19L (Elo −46)
+against most of the top of the ladder. Worst: APaggiHitta 6-25, Orlando3486 5-24, Lucas-Meowtel 9-28,
+SantiagoChavez 16-34, joserodrim2 23-41. Data: the 226 v13 legs in `replays/auto/index.json`.
+
+### Where the points went
+- The 36 lost matches were lost on the cat legs: −7.00 a leg, against −0.25 on the mouse legs (our mouse 6.17
+  points, their cat 6.42). They were close: 3 more points would have flipped 13 of them, 6 points 22.
+- Cat: no simple lever. Against the top mice our cat pounces a lot (26% of the turns in the lost cat legs) and
+  almost never catches. A move that covers 1 of the mouse's 5 replies was played 1,456 times there, with no catch.
+  Over all 113 cat legs (13,853 turns with the mouse in sight), a catch was forced (every reply covered, holes
+  being an escape) on 21 turns, and forced within 2 turns on none. So a deeper pounce search would not help:
+  catches come from mouse mistakes. One mouse (GianGrav) kept 2 tiles ahead of our cat for 340 turns
+  (leg 0-3). No cat change this round, for want of a validated model of such mice.
+- Mouse: **stand-offs**. In 13 of the 113 mouse legs our mouse spent 20+ turns in a row (3,723 turns in all)
+  heading for a hole, a seen cat beside it, without getting any closer. 6 of those legs ended 0-0 after 350+
+  turns of it: LordPock, Agustin-Meowtel, Imanol-Meowtel, MaxiLevy, Timothy and Gon159x. Agustin's cat sat on the
+  door of the hole we wanted (7,1), cycling 7,1 → 9,1 → 8,1 → 7,1; Timothy's stepped between its door and the
+  tile below; Imanol's held the corridor to the door, 6 steps from it. Our mouse kept choosing that hole (the route
+  costs make every other one look worse with a sprinting cat that close), and guardStep kept it dodging beside
+  the cat, never caught, never scoring. In the lost matches against Timothy (1-4) and others, that leg was
+  0-0 or 0-1.
+
+### The door guard model (`scripts/loop-replay.js --cat doorguard`)
+It restarts a live leg at its first stand-off (20+ turns of our debug saying we dodge a seen cat on the way to a
+hole, within 2 tiles of where it began), with the live positions and cheese. The cat holds the tile the live cat
+held most during the stand-off. It goes after a mouse it sees within 3 steps (like `timothy-like`), ending each
+turn as close to it as it can without leaving 2 steps around the door. A first version, which went after the
+mouse with no leash, let v13 slip into the hole on most legs (not what happened live). With the leash, v13 stays
+0-0 on 4 of the 13 legs as live (LordPock, Imanol-Meowtel, Gon159x 6e688cb37f1d, YunkBlaxx). On the others it
+gets out, unlike live: the model is faithful on those 4.
+
+### Experiments (B − A, A = v13; door guard replay: the 13 stand-off legs × 8 seeds; arena vs v13, 100 houses)
+| Exp | Change | Door guard replay | Arena 4141 / 5252 | Paired (113 mouse legs) | Kept? |
+|---|---|---|---|---|---|
+| D1 | with the cat in sight, never head for a hole whose door it can be on this turn (`catReach`) | −0.23 ±2.45 (no leash: −7.60 ±2.23) | −1.23 ±1.01 / +0.00 ±1.32 | −0.23 ±0.80 (default cats), +0.22 ±0.78 (v13 cat) | ❌ the door flips between held and free as the cat moves, and the mouse turns back and forth |
+| SO15 | after 15 turns in a row heading for a hole whose door the seen cat holds, give that hole up for 60 turns | +2.34 ±1.71 | +0.06 ±0.91 / +0.06 ±1.35 (91-109 legs played again: the machine was busy) | +0.19 ±0.80 | → SO15p: on Imanol's leg the cat holds the corridor, not the door, and nothing triggers |
+| **SO15p** | after 15 turns in a row heading for the same hole with the cat in sight **without getting any closer to its door**, give that hole up for 60 turns (`STANDOFF_TURNS`, `BLOCKED_HOLE_TURNS`) | **+4.81 ±1.79**; LordPock +13.88, Imanol +7.50, YunkBlaxx +19.50 (0-0 for v13), Torchiari +20.25; Gon159x still 0-0 | +0.12 ±0.24 (99 draws) / −0.07 ±0.10 (96 draws) | +0.01 ±0.19 (default cats), +0.18 ±0.25 (v13 cat) | ✅ |
+
+A run home gets closer every turn, so it never counts as a stand-off; giving the hole up only after 15 turns keeps
+the chance of slipping in when the cat leaves the door to pounce (D1 lost those). The arena barely changes: our
+v13 cat does not hold doors, so stand-offs are rare there (96-99 of 100 houses are exact draws).
+
+**v14 = v13 + SO15p** (cat unchanged), shipped under the targeted-fix gate: neutral on every generic measure, a
+gain only where the door guard model reproduces the live stand-offs. Final numbers (`src/bot.js`):
+- Door guard replay of the 13 stand-off legs, 16 seeds (`node scripts/loop-replay.js --cat doorguard --a
+  sim/bots/v13.js --b src/bot.js --seeds 16 --legs <below>`): **+4.92 ±1.30** over 208 games. On the legs where
+  v13 stays stuck as it did live: LordPock +16.50 ±6.06 (v13 +1.44), Imanol-Meowtel +7.00 ±2.89 (v13 0.00),
+  YunkBlaxx +16.13 ±2.27 (v13 0.00); Gon159x (6e688cb37f1d) stays 0-0. Torchiari +21.31 ±6.58; the other legs
+  within ±1.7.
+- Paired real-house eval on the 113 v13 matches, 3 seeds, default models (`node scripts/paired-eval.js --a
+  sim/bots/v13.js --b src/bot.js --version 14 --seeds 3`): whole matches **+0.04 ±0.38** (mouse legs −0.02 ±0.31,
+  cat legs +0.06 ±0.18), run alone on a quiet machine. An earlier run beside another job and a game on the same
+  machine: whole matches −0.12 ±0.39 (mouse legs +0.01 ±0.19, cat legs −0.12 ±0.30). The cat code is byte for
+  byte v13's: its legs only differ through the bot's time-based cheap mode, so both are noise around 0. The
+  default cat models never hold a door: they cannot show this change. Mouse legs with our v13 cat as the model:
+  +0.18 ±0.25.
+- Arena against v13, 100 houses: seeds 4141 **+0.12** ±0.24 (1W/99D/0L) and 5252 **−0.07** ±0.10 (1W/96D/3L),
+  two at a time, 0 errors and 0 timeouts; seed 6363 with `--strict`, run alone but with a game running on the
+  machine: **−0.12** ±0.23 (1W/95D/4L), 0 errors, 41 legs played again and 4 / 6 timeouts left on the two sides
+  (the same for v13's identical cat). Replaying seed 6363 house by house: 9 houses differ from the v13 mirror; the
+  stand-off rule fired in one of them (house 88: our mouse leg 26 against 21) and in 2 of the 100 mouse legs in
+  all. The 8 others differ through timing (cat legs included), not through the rule.
+- `npm run check`: passes; mouse act avg 1.54 ms, max 5.9 ms on the 41x31 mansion (a game was running).
+
+The 13 stand-off legs (`--legs`): `d76f1c98ac54-LordPock,044a65f47ffa-Agustin-Meowtel,c767dc3e20a1-Imanol-Meowtel,3ab6a2d3854f-MaxiLevy,f754f03ae62a-Timothy,6e688cb37f1d-Gon159x,2424f9c3e323-Torchiari,730ae8e1e635-Timothy,047ae60120fc-Lucas-Meowtel,5d0c94200e2f-joserodrim2,ea95a0a00c1d-YunkBlaxx,291ef5c552ea-Gon159x,fe6b73915ff0-GianGrav`.
