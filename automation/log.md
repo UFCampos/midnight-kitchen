@@ -103,3 +103,4 @@
 - 2026-12-03T10:01:09Z improving: PR #17 gate check: gates 1,2,4,5 pass (arena seed 7979 +0.18 ±0.42); gate 3 fails (paired eval -0.25 ±0.39 on 122 matches). Feedback sent to bot thread (gate failure 1/2).
 - 2026-12-03T10:02:58Z improving: pulled replays (82 new legs), bot thread still working on PR #17 gate-3 feedback
 - 2026-12-03T10:32:31Z improving: pulled replays (76 new legs), bot thread still working on PR #17 gate-3 feedback
+- 2026-12-03T11:28:38Z improving → awaiting-upload: PR #17 (v14) passed gates (tests 74/74; arena seed 8686 +0.00 ±0.11 via targeted-fix exception, doorguard +4.87 ±1.28; paired +0.01 ±0.01 deterministic); merged. Submit got 403, Discord asked user to upload by hand.
