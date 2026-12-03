@@ -14,8 +14,8 @@ measuring ──(≥ MIN_MATCHES on the live version)──▶ improving ──(
 - `MIN_MATCHES = 60` matches of the live version before judging it (about one full round).
 - **Last upload: 2026-12-04 21:00 Argentina time (UTC−3).** The site closes at 23:59:59. After 21:00 never upload.
 - Bot work happens in the T3 thread `mcp:launch:bd688a7375dca9c8427ee9c7beb513f14c3e1dee0295b79da4b8b573759dc641`
-  (Opus 5.5, effort max, provider instance `claudeAgent_2` reserved for it alone; never reconfigure it and never
-  start other agents on `claudeAgent_2`; scheduled runs use `claudeAgent`; worktree `C:\Users\lolog\.t3\worktrees\midnight-kitchen\feat-bot-v2-d03def49f55b8d84`).
+  (Opus 5.5, effort max, ultracode on, provider instance `claudeAgent` since 2026-12-02 because `claudeAgent_2` hit a billing error; never reconfigure it unasked and never
+  start other agents on it; worktree `C:\Users\lolog\.t3\worktrees\midnight-kitchen\feat-bot-v2-d03def49f55b8d84`).
 
 ## Every run
 1. `git pull`, read `automation/state.json`.
