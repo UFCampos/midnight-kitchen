@@ -135,3 +135,4 @@
 - 2026-12-04T08:46Z awaiting-upload: pulled 80 new legs; v13 still live, v14 not uploaded yet
 - 2026-12-04T09:17:29Z awaiting-upload: pulled 84 legs; v13 still live, v14 not uploaded yet
 - 2026-12-04T09:47:30Z awaiting-upload: pulled 68 legs; v13 still live, v14 not uploaded yet
+- 2026-12-04T10:16Z awaiting-upload: pulled 94 legs; v13 still live, waiting for user to upload v14.
